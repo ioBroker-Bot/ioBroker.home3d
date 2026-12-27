@@ -171,6 +171,39 @@ test('red, green and blue in datapoints of their own make one colour; hue and sa
     ]);
 });
 
+test('the signal lamp of a HmIP-BSL: its colour is a number with a name', async () => {
+    const list = ['BLACK', 'BLUE', 'GREEN', 'TURQUOISE', 'RED', 'PURPLE', 'YELLOW', 'WHITE', 'OLD_VALUE', 'DO_NOT_CARE'];
+    const lamp = {
+        'hm-rpc.1.X.8.COLOR': st('level.color.hue', 'number', true, {
+            min: 0,
+            max: 200,
+            states: Object.fromEntries(list.map((n, i) => [String(i), n])),
+        }),
+        'hm-rpc.1.X.8.LEVEL': st('level.dimmer', 'number', true, { min: 0, max: 100 }),
+    };
+    const m = buildDevice('light', 'light.led', 'LED', guessParts('light', lamp), lamp);
+    const shown = (color: number, level: number): ReturnType<typeof entities>[string] =>
+        entities([m], states({ 'hm-rpc.1.X.8.COLOR': color, 'hm-rpc.1.X.8.LEVEL': level }), lamp)['light.led'];
+    assert.equal(shown(4, 100).state, 'on');
+    assert.deepEqual(shown(4, 100).attributes.rgb_color, [255, 0, 0]);
+    assert.deepEqual(shown(3, 50).attributes.rgb_color, [0, 255, 255]);
+    assert.equal(shown(4, 0).state, 'off');
+    const w = access(lamp);
+    await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [0, 255, 0] }, w.io);
+    // a colour the lamp does not have becomes the nearest it has: a dark orange red, a pale blue white
+    await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [120, 40, 0] }, w.io);
+    await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [200, 210, 255] }, w.io);
+    await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [3, 2, 8] }, w.io);
+    await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [250, 240, 20] }, w.io);
+    assert.deepEqual(
+        w.written.filter(([id]) => id.endsWith('COLOR')).map(([, v]) => v),
+        [2, 4, 7, 0, 6],
+    );
+    // 8 "old value" and 9 "do not care" are no colours
+    assert.equal(shown(8, 100).attributes.rgb_color, null);
+    assert.equal(shown(9, 100).state, 'on');
+});
+
 test('a white tone of 0 … 100 % runs from warm to cold, one in Kelvin stays as it is', () => {
     const pct = { 'x.0.l.ct': st('level.color.temperature', 'number', true, { min: 0, max: 100 }) };
     const a = buildDevice('light', 'light.a', 'A', { color_temp: 'x.0.l.ct' }, pct);

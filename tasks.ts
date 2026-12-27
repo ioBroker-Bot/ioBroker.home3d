@@ -7736,6 +7736,301 @@ function qualityFromUrl(name: string, code: string): string {
 }
 
 /**
+ * Sunlight on the walls (sun-walls.ts): the light through a window or a roof window that meets a wall before the floor
+ * lies on that wall and folds away with it. `settings.sunlight_entity`, a light sensor outside (lx or W/m²), says how
+ * much of the sun comes through; without it the clouds of the weather entity do, as before.
+ */
+function sunOnWallsMore(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/sun-walls.ts`;
+    if (name === 'model.ts') {
+        code = replaceRequired(
+            code,
+            '  rain_entity?: string | null;',
+            '  rain_entity?: string | null;\n  /** A light sensor outside (lx, W/m²): how much sun comes through the windows (null: by the clouds). */\n  sunlight_entity?: string | null;\n  /** The sunlight also falls on walls and doors, and through open doors into the next room (default on; off on a boat with a compass, `north_entity`). */\n  sun_walls?: boolean;',
+            'sunlight sensor type',
+        );
+    }
+    if (name === 'watched.ts') {
+        code = replaceRequired(
+            code,
+            'weather, "sun.sun"];',
+            'weather, "sun.sun", b.settings.sunlight_entity];',
+            'sunlight sensor redraws',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { doorLeaves as fp3dDoorLeaves, roomsBeyond as fp3dRoomsBeyond, sunOnWalls as fp3dSunOnWalls, type SunPane as Fp3dSunPane, type SunWall as Fp3dSunWall } from "${file}";\n${code}`;
+        for (const [before, after, label] of [
+            [
+                '  patchGlow: MeshBasicMaterial;\n',
+                '  patchGlow: MeshBasicMaterial;\n  sunWall: MeshBasicMaterial;\n',
+                'material type',
+            ],
+            ['  sunMesh: Mesh;\n', '  sunMesh: Mesh;\n  sunWallMesh: Mesh;\n', 'mesh type'],
+            [
+                '      screens: screenMaterial(),\n',
+                '      // sunlight on the walls: added like the patches on the floor, folds away with its wall\n      sunWall: makeFoldable(new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, depthWrite: false, side: DoubleSide, forceSinglePass: true }), mask, "solid"),\n      screens: screenMaterial(),\n',
+                'material',
+            ],
+            [
+                '      sunMesh.renderOrder = 3;\n',
+                '      sunMesh.renderOrder = 3;\n      const sunWallMesh = new Mesh(new Geometry(), materials.sunWall);\n      sunWallMesh.visible = false;\n      sunWallMesh.renderOrder = 3;\n',
+                'mesh',
+            ],
+            [
+                '        sunMesh,\n        spillMesh,\n',
+                '        sunMesh,\n        sunWallMesh,\n        spillMesh,\n',
+                'mesh in the floor',
+            ],
+            [
+                '        sunMesh,\n        sunSig: "",\n',
+                '        sunMesh,\n        sunWallMesh,\n        sunSig: "",\n',
+                'mesh in the view',
+            ],
+            ['    m.cones.opacity = fv.o;\n', '    m.cones.opacity = fv.o;\n    m.sunWall.opacity = fv.o;\n', 'fading'],
+            [
+                '  /** Position of the sun; sunlight falls through windows facing it. */\n',
+                [
+                    '  /** How much of the sun comes through by a light sensor outside (0 … 1; null: the clouds decide). */',
+                    '  private fp3dSunShare: number | null = null;',
+                    '',
+                    '  fp3dSetSunShare(share: number | null): void {',
+                    '    if (share === this.fp3dSunShare) return;',
+                    '    this.fp3dSunShare = share;',
+                    '    for (const fv of this.floors) this.buildSun(fv);',
+                    '    this.invalidate();',
+                    '  }',
+                    '',
+                    '  /** A door or a blind of the floor being drawn is on its way: the light on the walls waits until it stops. */',
+                    '  private fp3dMoving = false;',
+                    '',
+                    '  /**',
+                    '   * Sunlight on walls and doors: not when switched off, not on the tablet level, not while an opening moves. On a',
+                    '   * boat with a compass every change of the heading would draw it anew: off there unless switched on.',
+                    '   */',
+                    '  private fp3dWallSun(): boolean {',
+                    '    return !this.lowQuality && !this.fp3dMoving && (this.building?.settings.sun_walls ?? !this.building?.settings.north_entity);',
+                    '  }',
+                    '',
+                    '  /** Leaves of the doors where they are drawn (openings.ts); one of glass and a passage let the light through. */',
+                    '  private fp3dLeaves(fv: FloorView): Fp3dSunWall[] {',
+                    '    return fv.geo.openings.flatMap((info) => {',
+                    '      const o = info.opening;',
+                    '      if (o.type !== "door") return [];',
+                    '      const style = openingStyle(o, info.exterior);',
+                    '      if (style === "passage" || style === "glass" || (style === "sliding" && info.exterior)) return [];',
+                    '      const st = fv.openings.get(o.id);',
+                    '      const leaf = (openness: number) => {',
+                    '        const open = Math.min(1, Math.max(0, openness));',
+                    '        if (style === "sliding") return { angle: 0, slide: open };',
+                    '        const own = o.open_angle;',
+                    '        const angle = own != null && own > 0 ? (st?.sensed ? open : Math.min(1, open / SENSORLESS_OPEN)) * Math.min(170, own) * DEG : open * DOOR_ANGLE;',
+                    '        return { angle, slide: 0 };',
+                    '      };',
+                    '      // the fixed glass of a sidelight is no leaf: the light goes through it',
+                    '      const side = sidelightLayout(info.width, style, info.hingeAtStart, o);',
+                    '      return fp3dDoorLeaves(side ? { ...info, leaf: [side.x0, side.x1] } : info, o.leaves === 2 ? [leaf(st?.open ?? 0), leaf(st?.open2 ?? 0)] : [leaf(st?.open ?? 0)], o.swing === "out");',
+                    '    });',
+                    '  }',
+                    '',
+                    '  /** Position of the sun; sunlight falls through windows facing it. */',
+                    '',
+                ].join('\n'),
+                'share of the sun',
+            ],
+            [
+                '    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},',
+                '    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},${this.fp3dSunShare},${this.fp3dWallSun()},${fv.geo.openings.map((o) => (o.opening.type === "window" ? "" : (Math.round((fv.openings.get(o.opening.id)?.open ?? 0) * 20) + "/" + Math.round((fv.openings.get(o.opening.id)?.open2 ?? 0) * 20)))).join(",")},',
+                'signature',
+            ],
+            [
+                '    if (sun && sun.elevation > 2 && cloud < 0.97) {\n      const day = Math.min(1, sun.elevation / 12) * (1 - 0.8 * cloud);\n',
+                '    const panes: Fp3dSunPane[] = [];\n    if (sun && sun.elevation > 2 && (this.fp3dSunShare === null ? cloud < 0.97 : this.fp3dSunShare > 0)) {\n      const day = Math.min(1, sun.elevation / 12) * (this.fp3dSunShare ?? 1 - 0.8 * cloud);\n',
+                'strength',
+            ],
+            [
+                '        if (info.opening.type !== "window" || !info.exterior || !(info.width > 0.05)) continue;\n        const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];\n        const facing = out[0] * toSun[0] + out[1] * toSun[1];\n        if (facing < 0.05) continue;\n        const st = fv.openings.get(info.opening.id);\n',
+                '        // the sun also shines through the fixed glass beside a front door\n        const fp3dSide = info.opening.type === "door" ? sidelightLayout(info.width, openingStyle(info.opening, info.exterior), info.hingeAtStart, info.opening) : null;\n        if ((info.opening.type !== "window" && !fp3dSide) || !info.exterior || !(info.width > 0.05)) continue;\n        const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];\n        const facing = out[0] * toSun[0] + out[1] * toSun[1];\n        if (facing < 0.05) continue;\n        const st = fv.openings.get(info.opening.id);\n',
+                'sidelights',
+            ],
+            [
+                '          this.buildGlow(fv);\n          this.buildSun(fv);\n        }\n      }\n    }\n    return moving;\n',
+                '          this.buildGlow(fv);\n          // the light on the walls is not computed in every frame of the way, but once where the opening stops\n          this.fp3dMoving = floorBusy;\n          this.buildSun(fv);\n          this.fp3dMoving = false;\n        }\n      }\n    }\n    return moving;\n',
+                'no walls while an opening moves',
+            ],
+            [
+                [
+                    '        // at least two cells each way, so the faded edges leave a lit middle',
+                    '        const rows = Math.max(2, Math.ceil(Math.min(7, top * reach) / 0.25));',
+                    '        const cols = Math.max(2, Math.ceil(info.width / 0.3));',
+                    '        for (let i = 0; i < rows; i++) {',
+                    '          const y0 = sill + ((top - sill) * i) / rows;',
+                    '          const y1 = sill + ((top - sill) * (i + 1)) / rows;',
+                    '          for (let j = 0; j < cols; j++) {',
+                    '            const s0 = (info.width * j) / cols;',
+                    '            const s1 = (info.width * (j + 1)) / cols;',
+                    '            const m = at((s0 + s1) / 2, (y0 + y1) / 2);',
+                    '            if (!lit.some((pts) => pointInPolygon([m[0], m[2]], pts))) continue;',
+                    '            const a = at(s0, y0);',
+                    '            const c = at(s1, y1);',
+                    '            const ca = col(s0, y0);',
+                    '            const cc = col(s1, y1);',
+                    '            buf.tri(a, at(s1, y0), c, ca, col(s1, y0), cc);',
+                    '            buf.tri(a, c, at(s0, y1), ca, cc, col(s0, y1));',
+                    '          }',
+                    '        }',
+                    '',
+                ].join('\n'),
+                [
+                    '        const fp3dGlass = (s: number, y: number): [number, number, number] => [info.start[0] + info.axis[0] * s + info.toRoom[0] * (info.faceRoom + 0.02), y, info.start[1] + info.axis[1] * s + info.toRoom[1] * (info.faceRoom + 0.02)];',
+                    '        // a window is one pane, a front door one per sidelight',
+                    '        for (const [fp3dS0, fp3dS1] of fp3dSide ? fp3dSide.panels : [[0, info.width]]) {',
+                    '          const fp3dW = fp3dS1 - fp3dS0;',
+                    '          panes.push({',
+                    '            corners: [fp3dGlass(fp3dS0, sill), fp3dGlass(fp3dS1, sill), fp3dGlass(fp3dS1, top), fp3dGlass(fp3dS0, top)],',
+                    '            rooms: lit,',
+                    '            color: (u, v) => near.clone().lerp(far, v).multiplyScalar(sunEdge(u * fp3dW, fp3dW) * sunEdge(v * (top - sill), top - sill, Math.max(0.1, 0.3 * Math.tan(el)))).toArray() as [number, number, number],',
+                    '          });',
+                    '        }',
+                    '        // the floor is laid with the walls below: cells along the walls, no steps at them',
+                    '',
+                ].join('\n'),
+                'panes of the windows',
+            ],
+            [
+                '      this.pushRoofSun(fv, buf, zones, toSun, el, day);\n    }\n',
+                [
+                    '      this.pushRoofSun(fv, buf, zones, toSun, el, day, panes);',
+                    '    }',
+                    '    const wallBuf = new GeoBuffer();',
+                    '    if (sun && panes.length) {',
+                    '      const onWalls = this.fp3dWallSun();',
+                    '      const el = sun.elevation * DEG;',
+                    '      const az = north + sun.azimuth * DEG;',
+                    '      const all = fv.floor.rooms.map((r) => r.points);',
+                    '      const doors = fv.geo.openings.filter((o) => o.opening.type === "door");',
+                    '      for (const p of panes) {',
+                    '        const mine = new Set(p.rooms.map((r) => all.indexOf(r as (typeof all)[number])));',
+                    '        if (onWalls) p.beyond = fp3dRoomsBeyond(all, mine, doors).map((i) => all[i]);',
+                    '      }',
+                    '      const tint = (c: [number, number, number]) => new Color(c[0], c[1], c[2]);',
+                    '      fp3dSunOnWalls(',
+                    '        {',
+                    '          panes,',
+                    '          walls: !onWalls ? [] : [...fv.geo.walls2d.map((w, i) => ({ a: w.a, b: w.b, left: w.left, right: w.right, footprint: w.footprint, height: w.slope ? Math.min(fv.floor.height, Math.max(w.slope.h0, w.slope.h1)) : Math.min(fv.floor.height, w.height ?? fv.floor.height), top: w.slope ? (x: number, z: number) => slopeTop(w.slope!, x, z) : undefined, bucket: fv.geo.wallBuckets[i] })), ...this.fp3dLeaves(fv)],',
+                    '          gaps: fv.geo.openings.map((o) => ({ start: o.start, axis: o.axis, width: o.width, sill: o.sill, top: Math.max(o.top, ...(o.roof_tops ?? [])), shut: o.opening.type === "garage" && (fv.openings.get(o.opening.id)?.cover ?? 1) > 0.5 })),',
+                    '          toSun: [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)],',
+                    '          cut: Math.min(fv.floor.cut_height, fv.floor.height),',
+                    '          roofUnder: fv.geo.roofUnder,',
+                    '          holes: fv.geo.holes,',
+                    '          floorCell: this.lowQuality ? 0.3 : 0.15,',
+                    '        },',
+                    '        (p, c, bucket, upper) => wallBuf.tri(p[0], p[1], p[2], tint(c[0]), tint(c[1]), tint(c[2]), undefined, bucket < 0 ? bucket : upper ? bucket : LOWER_OFFSET + bucket),',
+                    '        (p, c) => buf.tri(p[0], p[1], p[2], tint(c[0]), tint(c[1]), tint(c[2])),',
+                    '      );',
+                    '    }',
+                    '    fv.sunWallMesh.geometry.dispose();',
+                    '    fv.sunWallMesh.geometry = wallBuf.geometry();',
+                    '    fv.sunWallMesh.visible = wallBuf.count > 0 && !this.roomTint;',
+                    '',
+                ].join('\n'),
+                'light on the walls',
+            ],
+            [
+                'toSun: [number, number], el: number, day: number): void {\n    const b = this.building;\n',
+                'toSun: [number, number], el: number, day: number, panes: Fp3dSunPane[]): void {\n    const b = this.building;\n',
+                'panes of the roof windows: parameter',
+            ],
+            [
+                '      patch([ground(a), ground(c), ground(top1), ground(top0)], new Color(1 * k, 0.72 * k, 0.36 * k));\n',
+                [
+                    '      const inFloor = (p: number[]): [number, number, number] => [p[0], p[1] - fv.floor.elevation, p[2]];',
+                    '      panes.push({',
+                    '        corners: [inFloor(a), inFloor(c), inFloor(top1), inFloor(top0)],',
+                    '        rooms: lit,',
+                    '        color: (u, v) => {',
+                    '          const e = k * sunEdge(u, 1, 1 / 6) * sunEdge(v, 1, 1 / 6);',
+                    '          return [e, 0.72 * e, 0.36 * e];',
+                    '        },',
+                    '      });',
+                    '',
+                ].join('\n'),
+                'panes of the roof windows',
+            ],
+        ]) {
+            code = replaceRequired(code, before, after, `sun on walls: ${label}`);
+        }
+        code = `import { DOOR_ANGLE, SENSORLESS_OPEN } from "./openings.ts";\n${code}`;
+        if (!/import \{[^}]*\bopeningStyle\b[^}]*\} from "\.\.\/model\.ts"/.test(code)) {
+            code = `import { openingStyle } from "../model.ts";\n${code}`;
+        }
+        if (!/import \{[^}]*\bsidelightLayout\b[^}]*\} from "\.\.\/model\.ts"/.test(code)) {
+            code = `import { sidelightLayout } from "../model.ts";\n${code}`;
+        }
+        if (!/import \{[^}]*\bslopeTop\b[^}]*\} from "\.\.\/geometry\/walls\.ts"/.test(code)) {
+            code = `import { slopeTop } from "../geometry/walls.ts";\n${code}`;
+        }
+        if (!/import \{[^}]*\bLOWER_OFFSET\b[^}]*\} from "\.\/geo\.ts"/.test(code)) {
+            code = `import { LOWER_OFFSET } from "./geo.ts";\n${code}`;
+        }
+    }
+    if (name === 'viewer/openings.ts') {
+        code = replaceRequired(code, 'const DOOR_ANGLE = 1.5;', 'export const DOOR_ANGLE = 1.5;', 'door angle');
+        code = replaceRequired(
+            code,
+            'const SENSORLESS_OPEN = 0.5;',
+            'export const SENSORLESS_OPEN = 0.5;',
+            'door ajar',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = replaceRequired(
+            code,
+            '        ${check("sun_patches", st.sun_patches !== false, (v) => ({ sun_patches: v }))}\n',
+            '        ${check("sun_patches", st.sun_patches !== false, (v) => ({ sun_patches: v }))}\n        ${st.sun_patches !== false ? check("sun_walls" as I18nKey, st.sun_walls ?? !st.north_entity, (v) => ({ sun_walls: v }), "sun_walls_hint" as I18nKey) : nothing}\n',
+            'sun on walls: switch in the view',
+        );
+        code = `import { sunShare as fp3dSunShare } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            "    // the compass ring's letters: the first letter of each direction in the user's language\n",
+            "    // a light sensor outside tells how much of the sun comes through the clouds\n    v.fp3dSetSunShare(b.settings.sunlight_entity && elevation !== null ? fp3dSunShare(hass.states[b.settings.sunlight_entity], elevation, Date.now()) : null);\n    // the compass ring's letters: the first letter of each direction in the user's language\n",
+            'sunlight sensor',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '          ${this.t("sun_patches")}</label\n        >\n',
+            '          ${this.t("sun_patches")}</label\n        >\n        <label class="fp3d-check fp3d-wide" title=${this.t("sun_walls_hint" as I18nKey)}\n          ><input type="checkbox" .checked=${s.sun_walls ?? !s.north_entity} ?disabled=${s.sun_patches === false} @change=${(ev: Event) => set({ sun_walls: (ev.target as HTMLInputElement).checked })} />\n          ${this.t("sun_walls" as I18nKey)}</label\n        >\n',
+            'sun on walls: switch in the editor',
+        );
+        code = `import { isLightSensor as fp3dIsLightSensor } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '          ? html`${this.entitySelect(this.t("rain_entity"),',
+            '          ? html`${this.entitySelect(this.t("sunlight_entity" as I18nKey), s.sunlight_entity ?? null, undefined, this.entityOptions((id) => fp3dIsLightSensor(id, this.hass!.states[id])), (v) => set({ sunlight_entity: v === "none" ? null : v }))}\n              <p class="fp3d-sub fp3d-wide">${this.t("sunlight_entity_hint" as I18nKey)}</p>\n              ${this.entitySelect(this.t("rain_entity"),',
+            'sunlight sensor setting',
+        );
+    }
+    if (name === 'i18n.ts') {
+        code = replaceRequired(
+            code,
+            '  rain_entity: "Regen von eigener Wetterstation",',
+            '  sun_walls: "Sonnenlicht auch an Wänden und Türen",\n  sun_walls_hint: "Tief stehende Sonne trifft auch Wände und Türen und fällt durch offene Türen in den nächsten Raum. Kostet etwas Rechenzeit; auf der Tablet-Stufe bleibt es aus.",\n  sunlight_entity: "Helligkeit außen (Sensor)",\n  sunlight_entity_hint: "Ein Helligkeitssensor im Freien (lx oder W/m²) sagt, wie viel Sonne durch die Wolken kommt: So kräftig fällt das Sonnenlicht durch die Fenster. Ohne Auswahl entscheidet die Bewölkung der Wetter-Entität.",\n  rain_entity: "Regen von eigener Wetterstation",',
+            'sunlight sensor de',
+        );
+        code = replaceRequired(
+            code,
+            '  rain_entity: "Rain from your own weather station",',
+            '  sun_walls: "Sunlight on walls and doors too",\n  sun_walls_hint: "A low sun also lights walls and doors and falls through open doors into the next room. Takes some computing time; on the tablet level it stays off.",\n  sunlight_entity: "Light outside (sensor)",\n  sunlight_entity_hint: "A light sensor outdoors (lx or W/m²) tells how much of the sun comes through the clouds: the sunlight through the windows is as strong as that. Without one the clouds of the weather entity decide.",\n  rain_entity: "Rain from your own weather station",',
+            'sunlight sensor en',
+        );
+    }
+    return code;
+}
+
+/**
  * The soft dark hem on the floor along the walls (wall-shade.ts): a few centimetres of wall between a door and a corner
  * cast a narrow bar 42 cm into the room, and beside every door the hem ended in a hard edge.
  */
@@ -10651,6 +10946,517 @@ function wallPanelMore(name: string, code: string): string {
             `  furn_wall_switch: "Light switch",${lines(en)}`,
             'wall panel en',
         );
+    }
+    return code;
+}
+
+/**
+ * A 55 mm frame on the wall (wall-frame.ts): the furniture type "wall_frame", one to four fields beside or below each
+ * other with an insert of their own (Schuko, switch, double switch, dimmer, blind, network, aerial, blank, HmIP-BSL),
+ * in the wall or surface-mounted. It hangs, is tapped and opens its menu like a light switch.
+ */
+function wallFrameMore(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/wall-frame.ts`;
+    if (name === 'model.ts') {
+        for (const [before, after, label] of [
+            ['  "wall_panel",\n  "lamp_fan",', '  "wall_panel",\n  "wall_frame",\n  "lamp_fan",', 'furniture types'],
+            [
+                'switches: ["wall_switch", "wall_socket", "wall_panel",',
+                'switches: ["wall_switch", "wall_socket", "wall_frame", "wall_panel",',
+                'library group',
+            ],
+            [
+                'new Set<string>(["wall_switch", "wall_socket", "wall_panel"])',
+                'new Set<string>(["wall_switch", "wall_socket", "wall_panel", "wall_frame"])',
+                'hangs on the wall',
+            ],
+            [
+                '    case "wall_panel":\n      return 1.05;',
+                '    case "wall_panel":\n    case "wall_frame":\n      return 1.05;',
+                'mount height',
+            ],
+            [
+                '  wall_panel: [0.086, 0.012, 0.086],',
+                '  wall_panel: [0.086, 0.012, 0.086],\n  wall_frame: [0.085, 0.014, 0.085],',
+                'size',
+            ],
+            [
+                '  power?: string | null;\n}\n\nexport interface Furniture {',
+                [
+                    '  power?: string | null;',
+                    '  /** A field of a "wall_frame": its insert, what its second key switches, the lights of a HmIP-BSL. */',
+                    '  insert?: string | null;',
+                    '  entity2?: string | null;',
+                    '  led?: string | null;',
+                    '  led2?: string | null;',
+                    '  temp?: string | null;',
+                    '  humidity?: string | null;',
+                    '}',
+                    '',
+                    'export interface Furniture {',
+                ].join('\n'),
+                'fields of a gang',
+            ],
+            [
+                '  gangs?: Gang[] | null;',
+                '  gangs?: Gang[] | null;\n  /** A "wall_frame": its fields stand below each other. */\n  frame_vertical?: boolean | null;',
+                'direction',
+            ],
+            [
+                'export function gangEntities(f: Pick<Furniture, "gangs">): string[] {\n',
+                'export function gangEntities(f: Pick<Furniture, "gangs"> & { type?: string }): string[] {\n  if (f.type === "wall_frame") return [...new Set(fp3dFrameKeys({ ...f, type: f.type }).map((k) => k.entity))];\n',
+                'what its keys switch',
+            ],
+        ]) {
+            code = replaceRequired(code, before, after, `wall frame: ${label}`);
+        }
+        code = `import { frameKeys as fp3dFrameKeys } from "${file}";\n${code}`;
+    }
+    if (name === 'devices.ts') {
+        code = `import { frameKeys as fp3dFrameKeys } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      if (f.confirm) for (const g of f.gangs ?? []) if',
+            '      if (f.confirm && f.type === "wall_frame") for (const k of fp3dFrameKeys(f)) out.add(k.entity);\n      if (f.confirm) for (const g of f.gangs ?? []) if',
+            'wall frame: asks before switching',
+        );
+    }
+    if (name === 'watched.ts') {
+        code = `import { frameEntities as fp3dFrameEntities } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '[...(m.type === "wall_panel" ?',
+            '[...(m.type === "wall_frame" ? fp3dFrameEntities(m) : []), ...(m.type === "wall_panel" ?',
+            'wall frame: watched',
+        );
+    }
+    if (name === 'library-index.ts') {
+        code = replaceRequired(
+            code,
+            '  wall_panel: ["tech", []],',
+            '  wall_panel: ["tech", []],\n  wall_frame: ["tech", ["schuko", "steckdose", "schalter", "dimmer", "socket", "switch", "lan", "homematic"]],',
+            'wall frame: library index',
+        );
+    }
+    if (name === 'components/furniture2d.ts') {
+        code = replaceRequired(
+            code,
+            '    case "wall_panel":\n',
+            '    case "wall_panel":\n    case "wall_frame":\n',
+            'wall frame: symbol',
+        );
+    }
+    if (name === 'viewer/furniture.ts') {
+        code = `import { drawFrame as fp3dDrawFrame, fieldsOf as fp3dFieldsOf, insertOf as fp3dInsertOf } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '  /** Line between two local points at heights ya and yb. */\n',
+            [
+                '  /** A flat polygon, its corners [x, y, z] counter-clockwise seen from its front. */',
+                '  face(points: [number, number, number][], color: number): void {',
+                '    const p = points.map(([x, y, z]) => {',
+                '      const [a, c] = this.tf(x, z);',
+                '      return [a, y, c];',
+                '    });',
+                '    if (this.mirrored) p.reverse();',
+                '    const col = new Color(color);',
+                '    for (let i = 1; i + 1 < p.length; i++) this.buf.tri(p[0], p[i], p[i + 1], col);',
+                '  }',
+                '',
+                '  /** Line between two local points at heights ya and yb. */',
+                '',
+            ].join('\n'),
+            'wall frame: flat face',
+        );
+        code = replaceRequired(
+            code,
+            '    case "wall_panel":\n',
+            '    case "wall_panel":\n    case "wall_frame":\n',
+            'wall frame: drawn like a switch',
+        );
+        code = replaceRequired(
+            code,
+            '      else wallPlate(b, w, d, h, gangsOf(f).length,',
+            [
+                '      else if (f.type === "wall_frame") {',
+                '        const draw = {',
+                '          box: b.box.bind(b),',
+                '          face: b.face.bind(b),',
+                '          line: (p: number[], q: number[], strong: boolean) => b.seg(p[0], p[1], p[2] + 0.0003, q[0], q[1], q[2] + 0.0003, strong ? EDGE_FURN : EDGE_FAINT),',
+                '        };',
+                '        // its own depth: furniture is drawn at least 5 cm deep',
+                '        fp3dDrawFrame(draw, C, w, Math.max(0.005, f.d), h, !!f.frame_vertical, fp3dFieldsOf(f).map(fp3dInsertOf));',
+                '      } else wallPlate(b, w, d, h, gangsOf(f).length,',
+            ].join('\n'),
+            'wall frame: model',
+        );
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { fieldsOf as fp3dFieldsOf, displayGlow as fp3dDisplayGlow, frameCells as fp3dFrameCells, frameGlow as fp3dFrameGlow, insertOf as fp3dInsertOf, type GlowPart as Fp3dGlowPart } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'part: "station" | "panel" | "all"',
+            'insert?: Fp3dGlowPart; turned?: number; display?: { big: string; small: string }; part: "insert" | "station" | "panel" | "all"',
+            'wall frame: face type',
+        );
+        code = replaceRequired(
+            code,
+            '          if (face.part === "panel") {',
+            [
+                '          if (face.part === "insert") {',
+                '            // a field of a wall frame: a key, the ring of a socket or a dimmer, a key of a HmIP-BSL',
+                '            const fields = fp3dFieldsOf(f);',
+                '            const i = Math.min(face.index ?? 0, fields.length - 1);',
+                '            const cell = fp3dFrameCells(Math.abs(w), h, fields.length, !!f.frame_vertical)[i];',
+                '            const front = Math.max(0.005, f.d) / 2;',
+                '            const rgb = face.accent ? (accentOnUniform.value ? (accentUniform.value.toArray() as [number, number, number]) : ACCENT_STOCK) : face.color;',
+                '            const col = new Color(...rgb.map((v) => Math.min(1, v * (0.35 + 0.65 * face.level))) as [number, number, number]);',
+                '            for (const t of face.display ? fp3dDisplayGlow(cell, face.display) : fp3dFrameGlow(cell, fp3dInsertOf(fields[i]), face.insert ?? "key1", face.turned ?? 1)) {',
+                '              const [a, b, c2] = t.map(([x, y, z]) => P(x * Math.sign(w), base + y, front + z));',
+                '              const [ca, cb, cc] = t.map((p) => col.clone().multiplyScalar(p[3]));',
+                '              buf.tri(a, b, c2, ca, cb, cc);',
+                '            }',
+                '            continue;',
+                '          }',
+                '          if (face.part === "panel") {',
+            ].join('\n'),
+            'wall frame: light of a field',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = `import { displayText as fp3dDisplayText, fieldInfos as fp3dFieldInfos, fieldValues as fp3dFieldValues, hasDisplay as fp3dHasDisplay, frameKeys as fp3dFrameKeys, fieldsOf as fp3dFieldsOf, insertOf as fp3dInsertOf, opensMenu as fp3dOpensMenu } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            'this.fp3dPanelItem(hass, floor, f, screens) : this.gangItem(',
+            'this.fp3dPanelItem(hass, floor, f, screens) : f.type === "wall_frame" ? this.fp3dFrameItem(hass, floor, f, consumers, screens, consumerSensors) : this.gangItem(',
+            'wall frame: state',
+        );
+        code = replaceRequired(
+            code,
+            '  /** A wall panel: what its display shows, and its pin (its state, a tap opens its menu). */\n',
+            [
+                '  /** A wall frame: every key lights while what it switches is on, the keys of a HmIP-BSL in the colour of their lights; one pin for the frame. */',
+                '  private fp3dFrameItem(hass: HomeAssistant, floor: Floor, f: Furniture, consumers: Consumer[], screens: Map<string, ScreenState>, consumerSensors: Set<string>): (DeviceMarker & { fromFurniture: boolean }) | null {',
+                '    const faces: NonNullable<ScreenState["faces"]> = [];',
+                '    const green: [number, number, number] = [0.35, 1, 0.55];',
+                '    const cyan: [number, number, number] = [0.22, 0.88, 1];',
+                '    const keys = fp3dFrameKeys(f);',
+                '    for (const k of keys) {',
+                '      if (fp3dHasDisplay(k.insert)) continue;',
+                '      // the keys of a HmIP-BSL show their own lights, not what they switch\n      const field = fp3dFieldsOf(f)[k.field];\n      if (k.insert === "hmip_bsl" && [field.led, field.led2].some((id) => id && id !== "none")) continue;',
+                '      const st = hass.states[k.entity];',
+                '      if (!st || isUnavailable(st)) continue;',
+                '      // a blind lights while it moves, anything else while it is on',
+                '      if (k.entity.startsWith("cover.") ? !/^(opening|closing)$/.test(st.state) : !isActive(st)) continue;',
+                '      if (k.entity.startsWith("cover.") && (st.state === "opening") !== (k.key === 1)) faces.push({ part: "insert", insert: "key2", index: k.field, color: cyan, level: 0.5, accent: true });',
+                '      else {',
+                '        const lit = kindOf(st.entity_id) === "light" ? lightGlow(st) : null;',
+                '        const bright = Number(st.attributes.brightness);',
+                '        const socket = k.insert === "schuko";',
+                '        faces.push({ part: "insert", insert: k.key === 2 ? "key2" : "key1", index: k.field, color: lit ? lit.color : socket ? green : cyan, level: socket ? 0.8 : 0.5, accent: !lit && !socket, ...(k.insert === "dimmer" && Number.isFinite(bright) ? { turned: Math.max(0, Math.min(1, bright / 255)) } : {}) });',
+                '      }',
+                '    }',
+                '    let watts: number | null = null;',
+                '    let measured = false;',
+                '    const climate: string[] = [];',
+                '    fp3dFieldsOf(f).forEach((g, i) => {',
+                '      const insert = fp3dInsertOf(g);',
+                '      if (insert === "hmip_bsl")',
+                '        for (const part of ["led", "led2"] as const) {',
+                '          const st = g[part] && g[part] !== "none" ? hass.states[g[part]!] : undefined;',
+                '          const lit = st && kindOf(st.entity_id) === "light" ? lightGlow(st) : null;',
+                '          // black: it is off, whatever its brightness says',
+                '          if (lit && Math.max(...lit.color) > 0) faces.push({ part: "insert", insert: part, index: i, color: lit.color, level: lit.level });',
+                '        }',
+                '      const values = fp3dFieldValues(g, hass.states);',
+                '      const shown = fp3dDisplayText(insert, values);',
+                '      if (shown) faces.push({ part: "insert", index: i, color: [0.85, 0.95, 1], level: 1, display: shown });',
+                '      if (values.temp !== null) climate.push(`${formatNumber(hass, values.temp, 1)} ${tempUnit(hass)}`);',
+                '      if (values.humidity !== null) climate.push(`${formatNumber(hass, values.humidity, 0)} %`);',
+                '      if (fp3dFieldInfos(g).length) measured = true;',
+                '      const pw = (insert === "schuko" || insert === "box") && g.power && g.power !== "none" ? g.power : null;',
+                '      if (!pw) return;',
+                '      measured = true;',
+                '      const w = readPower(hass.states[pw]);',
+                '      if (w === null) return;',
+                '      watts = (watts ?? 0) + Math.max(0, w);',
+                '      const ent = g.entity && g.entity !== "none" ? g.entity : null;',
+                '      if (!consumerSensors.has(pw)) {',
+                '        consumerSensors.add(pw);',
+                '        consumers.push({ id: ent ?? pw, powerEntity: pw, floorId: floor.id, x: f.x, z: f.z, power: Math.max(0, w) });',
+                '      }',
+                '      if (!ent && w > 5) faces.push({ part: "insert", insert: "key1", index: i, color: green, level: Math.min(1, 0.55 + w / 1500) });',
+                '    });',
+                '    if (faces.length) screens.set(f.id, { color: faces[0].color, level: faces[0].level, faces });',
+                '    const ids = gangEntities(f);',
+                '    if (!ids.length && !measured) return null;',
+                '    const states = ids.map((id) => hass.states[id]);',
+                '    const on = states.filter((st) => st && !isUnavailable(st) && isActive(st)).length;',
+                '    const power = watts as number | null;',
+                '    const room = floor.rooms.find((r) => r.points.length >= 3 && pointInPolygon([f.x, f.z], r.points));',
+                '    const at = placeWallPlate(this.floorWalls(floor), f, floor.height, mountBase(floor, f));',
+                '    return {',
+                '      id: `gangs:${f.id}`,',
+                '      floorId: floor.id,',
+                '      roomId: room?.id ?? null,',
+                '      x: at.x,',
+                '      z: at.z,',
+                '      y: f.h + 0.2 + at.y,',
+                '      icon: mdiIcon(f.icon || (fp3dFieldsOf(f).every((g) => fp3dInsertOf(g) === "schuko") ? "power-socket-de" : "light-switch")),',
+                '      name: f.name || (ids.length === 1 ? entityName(hass, ids[0]) : furnitureName(hass, f.type)),',
+                '      ownName: f.name || undefined,',
+                '      showName: !!f.show_name,',
+                '      text: climate.length && ids.length < 2 ? climate.join(" · ") : ids.length > 1 ? `${on}/${ids.length}${power !== null ? ` · ${formatPower(hass, power)}` : ""}` : power !== null ? formatPower(hass, power) : states[0] ? stateText(hass, states[0]) : "",',
+                '      active: on > 0,',
+                '      unavailable: ids.length > 0 && states.every((st) => !st || isUnavailable(st)),',
+                '      glow: null,',
+                '      power: power ?? undefined,',
+                '      furnitureId: f.id,',
+                '      show: f.marker ?? undefined,',
+                '      fromFurniture: true,',
+                '    };',
+                '  }',
+                '',
+                "  /** A wall frame's menu: a button per key; a dimmer with its brightness, a blind up, stop and down. */",
+                '  private fp3dRenderFrameMenu(hass: HomeAssistant, f: Furniture, at: { x: number; y: number }) {',
+                '    const close = () => (this._gangMenu = null);',
+                '    const title = f.name || furnitureName(hass, f.type);',
+                '    const call = (id: string, domain: string, service: string, data: Record<string, unknown> = {}) => {',
+                '      if (this.confirmSet.has(id) && !confirm(translate(hass, "confirm_switch", { name: entityName(hass, id) }))) return;',
+                '      void hass.callService(domain, service, { entity_id: id, ...data });',
+                '    };',
+                '    const seen = new Set<string>();',
+                '    const keys = fp3dFrameKeys(f).filter((k) => !seen.has(k.entity) && seen.add(k.entity));',
+                '    return html`<div class="fp3d-menu-backdrop" @click=${close}></div>',
+                '      <div class="fp3d-swipe fp3d-info fp3d-gang-menu" style="left:${at.x}px;top:${at.y}px">',
+                '        <span>${title}</span>',
+                '        ${keys.map(({ entity: id, insert }) => {',
+                '          const st = hass.states[id];',
+                '          const button = fp3dIsButton(st?.attributes.iobroker_role);',
+                '          const off = this.ro || !st || (isUnavailable(st) && !button);',
+                '          const text = html`${entityName(hass, id)}${st && !button ? html` <small>${stateText(hass, st)}</small>` : nothing}`;',
+                '          if (id.startsWith("cover."))',
+                '            return html`<div>${text}</div><div style="display:flex;gap:6px">${([["▲", "open_cover"], ["■", "stop_cover"], ["▼", "close_cover"]] as const).map(',
+                '              ([sign, service]) => html`<button class="fp3d-chip" ?disabled=${off} @click=${() => call(id, "cover", service)}>${sign}</button>`,',
+                '            )}</div>`;',
+                '          if (fp3dHasDisplay(insert)) {',
+                '            const a = st?.attributes ?? {};',
+                '            const target = typeof a.temperature === "number" ? a.temperature : null;',
+                '            const step = (a.target_temp_step as number | undefined) ?? 0.5;',
+                '            const set = (v: number) => call(id, "climate", "set_temperature", { temperature: Math.min((a.max_temp as number | undefined) ?? 30, Math.max((a.min_temp as number | undefined) ?? 5, Math.round(v / step) * step)) });',
+                '            return html`<div>${entityName(hass, id)}</div>${target === null ? nothing : html`<div style="display:flex;gap:6px;align-items:center">',
+                '              <button class="fp3d-chip" ?disabled=${off} @click=${() => set(target - step)}>−</button>',
+                '              <span>${formatNumber(hass, target, 1)} ${tempUnit(hass)}</span>',
+                '              <button class="fp3d-chip" ?disabled=${off} @click=${() => set(target + step)}>+</button>',
+                '            </div>`}`;',
+                '          }',
+                '          const bright = Number(st?.attributes.brightness);',
+                '          return html`<button class="fp3d-chip ${st && isActive(st) ? "fp3d-gang-on" : ""}" ?disabled=${off}',
+                '              @click=${() => call(id, ...fp3dPressCall(id, st?.attributes.iobroker_role))}>${text}</button>',
+                '            ${insert === "dimmer" && id.startsWith("light.")',
+                '              ? html`<input type="range" min="1" max="100" aria-label=${entityName(hass, id)} .value=${String(Number.isFinite(bright) ? Math.max(1, Math.round(bright / 2.55)) : 1)} ?disabled=${off}',
+                '                  @change=${(e: Event) => call(id, "light", "turn_on", { brightness_pct: Number((e.target as HTMLInputElement).value) })} />`',
+                '              : nothing}`;',
+                '        })}',
+                '        ${fp3dFieldsOf(f).flatMap(fp3dFieldInfos).map((id) => {',
+                '          const st = hass.states[id];',
+                '          return st ? html`<button class="fp3d-chip" @click=${() => { close(); if (this.ro) this.showInfo(id, at.x, at.y); else openMoreInfo(this, id); }}>${entityName(hass, id)} <small>${stateText(hass, st)}</small></button>` : nothing;',
+                '        })}',
+                '      </div>`;',
+                '  }',
+                '',
+                '  /** A wall panel: what its display shows, and its pin (its state, a tap opens its menu). */',
+                '',
+            ].join('\n'),
+            'wall frame: pin and menu',
+        );
+        code = replaceRequired(
+            code,
+            '    if (f.type === "wall_panel") return this.fp3dRenderPanelMenu(hass, f, m);',
+            '    if (f.type === "wall_panel") return this.fp3dRenderPanelMenu(hass, f, m);\n    if (f.type === "wall_frame") return this.fp3dRenderFrameMenu(hass, f, m);',
+            'wall frame: own menu',
+        );
+        code = replaceRequired(
+            code,
+            'if (ids.length === 1 && f.type !== "wall_panel") return this.onDeviceTap(ids[0], x, y);\n      if (ids.length > 1 || f.type === "wall_panel") {',
+            'if (ids.length === 1 && f.type !== "wall_panel" && !fp3dOpensMenu(f)) return this.onDeviceTap(ids[0], x, y);\n      if (ids.length > 1 || f.type === "wall_panel" || fp3dOpensMenu(f)) {',
+            'wall frame: tap',
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { FLUSH as FP3D_FLUSH, flushDepth as fp3dFlushDepth, INSERTS as FP3D_INSERTS, LINKS as FP3D_LINKS, MAX_FIELDS as FP3D_MAX_FIELDS, SURFACE as FP3D_SURFACE, fieldsOf as fp3dFieldsOf, hasDisplay as fp3dHasDisplay, frameDepth as fp3dFrameDepth, frameShape as fp3dFrameShape, insertOf as fp3dInsertOf, fitsLink as fp3dFitsLink, linkKind as fp3dLinkKind, withInsert as fp3dWithInsert, type FrameField as Fp3dFrameField, type LinkKey as Fp3dLinkKey } from "${file}";\n${code}`;
+        for (const [before, after, label] of [
+            [
+                '  switches: ["wall_switch", "wall_socket", "wall_panel",',
+                '  switches: ["wall_switch", "wall_socket", "wall_frame", "wall_panel",',
+                'wall view',
+            ],
+            [
+                '"mailbox", "wall_switch", "wall_socket", "wall_panel",',
+                '"mailbox", "wall_switch", "wall_socket", "wall_panel", "wall_frame",',
+                'no state links',
+            ],
+            [
+                '(v) => this.updateFurniture({ d: Math.max(0.01, v) }), 0.01, 0.01)}',
+                '(v) => this.updateFurniture(f.type === "wall_frame" ? fp3dFrameDepth(f, Math.max(0.01, v)) : { d: Math.max(0.01, v) }), 0.01, 0.01)}',
+                'its back stays on the wall',
+            ],
+            [
+                '    if (f.type === "wall_panel") return this.fp3dRenderPanelForm(f);',
+                '    if (f.type === "wall_panel") return this.fp3dRenderPanelForm(f);\n    if (f.type === "wall_frame") return this.fp3dRenderFrameForm(f);',
+                'own form',
+            ],
+            [
+                '  /** A wall panel: its links "reachable" and "screensaver" and the entities its two keys press. */\n',
+                [
+                    '  /** A wall frame: how many fields, their direction, in the wall or on it; per field its insert and its links. */',
+                    '  private fp3dRenderFrameForm(f: Furniture) {',
+                    '    const admin = this.isAdmin;',
+                    '    const t = (key: string) => this.t(key as I18nKey);',
+                    '    const fields = fp3dFieldsOf(f);',
+                    '    const vertical = !!f.frame_vertical;',
+                    '    const surface = f.d > 2 * FP3D_FLUSH;',
+                    '    // boxes alone sit flush with the wall, with anything else in a frame before it; a depth of its own stays',
+                    '    const flush = (next: Fp3dFrameField[]) => (Math.abs(f.d - fp3dFlushDepth(fields)) < 0.0005 ? fp3dFrameDepth(f, fp3dFlushDepth(next)) : {});',
+                    '    const shape = (next: Fp3dFrameField[], down: boolean) => this.updateFurniture({ ...fp3dFrameShape(f, next, down), ...flush(next) });',
+                    '    const put = (i: number, field: Fp3dFrameField) => {',
+                    '      const next = fields.map((g, k) => (k === i ? field : g));',
+                    '      this.updateFurniture({ gangs: next, ...flush(next) });',
+                    '    };',
+                    '    const set = (i: number, patch: Partial<Fp3dFrameField>) => put(i, { ...fields[i], ...patch });',
+                    '    const measures = (what: string) => this.entityOptions((id) => id.startsWith("sensor.") && this.hass?.states[id]?.attributes.device_class === what);',
+                    '    const options = {',
+                    '      switch: this.entityOptions((id) => fp3dFitsLink("switch", id)),',
+                    '      light: this.entityOptions((id) => fp3dFitsLink("light", id)),',
+                    '      cover: this.entityOptions((id) => fp3dFitsLink("cover", id)),',
+                    '      climate: this.entityOptions((id) => fp3dFitsLink("climate", id)),',
+                    '      power: this.entityOptions((id) => this.isPowerSensor(id)),',
+                    '      temp: measures("temperature"),',
+                    '      humidity: measures("humidity"),',
+                    '    };',
+                    '    const label = (insert: string, key: Fp3dLinkKey) =>',
+                    '      key === "power" ? this.t("furn_power")',
+                    '        : key === "temp" || key === "humidity" ? t(`frame_${key}`)',
+                    '        : fp3dHasDisplay(insert) ? t("frame_climate")',
+                    '        : key === "led" ? t("frame_led_top")',
+                    '        : key === "led2" ? t("frame_led_bottom")',
+                    '        : insert === "hmip_bsl" ? t(key === "entity" ? "frame_key_top" : "frame_key_bottom")',
+                    '        : insert === "double" ? t(key === "entity" ? "panel_left" : "panel_right")',
+                    '        : t("frame_switches");',
+                    '    return html`<div class="fp3d-form fp3d-links">',
+                    '      <label class="fp3d-field"',
+                    '        >${t("frame_fields")}',
+                    '        <select ?disabled=${!admin} @change=${(e: Event) => shape(Array.from({ length: Number((e.target as HTMLSelectElement).value) }, (_, i) => fields[i] ?? { insert: fields[fields.length - 1].insert ?? "schuko", entity: null }), vertical)}>',
+                    '          ${Array.from({ length: FP3D_MAX_FIELDS }, (_, i) => i + 1).map((n) => html`<option value=${n} ?selected=${fields.length === n}>${n}</option>`)}',
+                    '        </select></label',
+                    '      >',
+                    '      <label class="fp3d-field"',
+                    '        >${t("frame_direction")}',
+                    '        <select ?disabled=${!admin} @change=${(e: Event) => shape(fields, (e.target as HTMLSelectElement).value === "v")}>',
+                    '          <option value="h" ?selected=${!vertical}>${t("frame_across")}</option>',
+                    '          <option value="v" ?selected=${vertical}>${t("frame_down")}</option>',
+                    '        </select></label',
+                    '      >',
+                    '      <label class="fp3d-check fp3d-wide" title=${t("frame_surface_hint")}',
+                    '        ><input type="checkbox" .checked=${surface} ?disabled=${!admin} @change=${(e: Event) => this.updateFurniture(fp3dFrameDepth(f, (e.target as HTMLInputElement).checked ? FP3D_SURFACE : fp3dFlushDepth(fields)))} />',
+                    '        ${t("frame_surface")}</label',
+                    '      >',
+                    '      ${fields.map((g, i) => {',
+                    '        const insert = fp3dInsertOf(g);',
+                    '        return html`<label class="fp3d-field"',
+                    '            >${t("frame_field")} ${i + 1}',
+                    '            <select ?disabled=${!admin} @change=${(e: Event) => put(i, fp3dWithInsert(g, (e.target as HTMLSelectElement).value))}>',
+                    '              ${FP3D_INSERTS.map((v) => html`<option value=${v} ?selected=${v === insert}>${t(`frame_${v}`)}</option>`)}',
+                    '            </select></label',
+                    '          >',
+                    '          ${FP3D_LINKS[insert].map((key) =>',
+                    '            this.entitySelect(',
+                    '              `${label(insert, key)}${fields.length > 1 ? ` (${i + 1})` : ""}`,',
+                    '              g[key] ?? null,',
+                    '              undefined,',
+                    '              options[fp3dLinkKind(insert, key)],',
+                    '              (v) => set(i, { [key]: v && v !== "none" ? v : null }),',
+                    '            ),',
+                    '          )}`;',
+                    '      })}',
+                    '      <p class="fp3d-sub fp3d-wide">${t(fields.some((g) => fp3dInsertOf(g) === "hmip_bsl") ? "frame_bsl_hint" : "frame_hint")}</p>',
+                    '      <label class="fp3d-check fp3d-wide" title=${this.t("device_confirm_hint")}',
+                    '        ><input type="checkbox" .checked=${!!f.confirm} ?disabled=${!admin} @change=${(ev: Event) => this.updateFurniture({ confirm: (ev.target as HTMLInputElement).checked })} />',
+                    '        ${this.t("device_confirm")}</label',
+                    '      >',
+                    '      <div class="fp3d-form">${this.markerSelect(f.marker ?? null, (v) => this.updateFurniture({ marker: v }))}${this.iconInput(f.icon, (v) => this.updateFurniture({ icon: v }))}</div>',
+                    '    </div>`;',
+                    '  }',
+                    '',
+                    '  /** A wall panel: its links "reachable" and "screensaver" and the entities its two keys press. */',
+                    '',
+                ].join('\n'),
+                'form',
+            ],
+        ]) {
+            code = replaceRequired(code, before, after, `wall frame: ${label}`);
+        }
+    }
+    if (name === 'i18n.ts') {
+        const texts: Record<string, [de: string, en: string]> = {
+            furn_wall_frame: ['Rahmen für Steckdosen und Schalter (55 mm)', 'Frame for sockets and switches (55 mm)'],
+            frame_fields: ['Felder', 'Fields'],
+            frame_field: ['Feld', 'Field'],
+            frame_direction: ['Anordnung', 'Direction'],
+            frame_across: ['Waagerecht', 'Horizontal'],
+            frame_down: ['Senkrecht', 'Vertical'],
+            frame_surface: ['Aufputz', 'Surface-mounted'],
+            frame_surface_hint: [
+                'Der Rahmen sitzt als 6 cm tiefer Kasten auf der Wand. Eine andere Tiefe lässt sich oben eintragen.',
+                'The frame is a box on the wall, 6 cm deep. Another depth can be entered above.',
+            ],
+            frame_schuko: ['Schuko-Steckdose', 'Schuko socket'],
+            frame_switch: ['Schalter', 'Switch'],
+            frame_double: ['Doppelschalter', 'Double switch'],
+            frame_dimmer: ['Dimmer', 'Dimmer'],
+            frame_blind: ['Rollladenschalter', 'Blind switch'],
+            frame_lan: ['LAN-Doppeldose', 'Double network socket'],
+            frame_aerial: ['Antennendose', 'Aerial socket'],
+            frame_blank: ['Blindabdeckung', 'Blank cover'],
+            frame_box: ['Hohlraumdose', 'Cavity wall box'],
+            frame_hmip_bsl: [
+                'Homematic IP Schaltaktor mit Signalleuchte (HmIP-BSL)',
+                'Homematic IP switch with signal lamp (HmIP-BSL)',
+            ],
+            frame_hmip_wrc6: [
+                'Homematic IP Wandtaster 6-fach (HmIP-WRC6)',
+                'Homematic IP wall remote, 6 keys (HmIP-WRC6)',
+            ],
+            frame_hmip_wth: ['Homematic IP Wandthermostat (HmIP-WTH)', 'Homematic IP wall thermostat (HmIP-WTH)'],
+            frame_hmip_sth: ['Homematic IP Klimasensor (HmIP-STH)', 'Homematic IP climate sensor (HmIP-STH)'],
+            frame_hmip_sthd: [
+                'Homematic IP Klimasensor mit Display (HmIP-STHD)',
+                'Homematic IP climate sensor with display (HmIP-STHD)',
+            ],
+            frame_climate: ['Thermostat', 'Thermostat'],
+            frame_temp: ['Temperatur', 'Temperature'],
+            frame_humidity: ['Luftfeuchte', 'Humidity'],
+            frame_switches: ['Schaltet', 'Switches'],
+            frame_key_top: ['Obere Taste', 'Upper key'],
+            frame_key_bottom: ['Untere Taste', 'Lower key'],
+            frame_led_top: ['Oberes Leuchtfeld', 'Upper light'],
+            frame_led_bottom: ['Unteres Leuchtfeld', 'Lower light'],
+            frame_hint: [
+                'Ein Tipp auf den Rahmen schaltet sein Gerät. Bei mehreren Geräten, einem Dimmer oder einem Rollladen öffnet er ein Menü.',
+                'A tap on the frame switches its device. With several devices, a dimmer or a blind it opens a menu.',
+            ],
+            frame_bsl_hint: [
+                'Jede Taste kann ein eigenes Gerät schalten; ohne Angabe schaltet sie dasselbe wie die andere. Die Leuchtfelder zeigen Farbe und Helligkeit einer Lampe aus den Datenpunkten COLOR und LEVEL eines Kanals.',
+                'Each key can switch a device of its own; without one it switches the same as the other. The lights show the colour and brightness of a light made of the datapoints COLOR and LEVEL of a channel.',
+            ],
+        };
+        for (const [before, i] of [
+            ['  furn_wall_switch: "Lichtschalter",', 0],
+            ['  furn_wall_switch: "Light switch",', 1],
+        ] as const) {
+            const lines = Object.entries(texts).map(([k, v]) => `\n  ${k}: ${JSON.stringify(v[i])},`);
+            code = replaceRequired(code, before, before + lines.join(''), 'wall frame: texts');
+        }
     }
     return code;
 }
@@ -17423,10 +18229,12 @@ const patches: Plugin = {
         code = anchorSymbol(name, code);
         code = wallToilet(name, code);
         code = robotStation(name, code);
+        code = wallFrameMore(name, code);
         code = alertAcks(name, code);
         code = qualityFromUrl(name, code);
         code = sameHeightFloors(name, code);
         code = wallShade(name, code);
+        code = sunOnWallsMore(name, code);
         code = findItems(name, code);
         code = pickEntities(name, code);
         if (name === 'viewer/viewer3d.ts') {
