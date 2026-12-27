@@ -7746,7 +7746,7 @@ function sunOnWallsMore(name: string, code: string): string {
         code = replaceRequired(
             code,
             '  rain_entity?: string | null;',
-            '  rain_entity?: string | null;\n  /** A light sensor outside (lx, W/m²): how much sun comes through the windows (null: by the clouds). */\n  sunlight_entity?: string | null;\n  /** The sunlight also falls on walls and doors, and through open doors into the next room (default on). */\n  sun_walls?: boolean;',
+            '  rain_entity?: string | null;\n  /** A light sensor outside (lx, W/m²): how much sun comes through the windows (null: by the clouds). */\n  sunlight_entity?: string | null;\n  /** The sunlight also falls on walls and doors, and through open doors into the next room (default on; off on a boat with a compass, `north_entity`). */\n  sun_walls?: boolean;',
             'sunlight sensor type',
         );
     }
@@ -7804,9 +7804,12 @@ function sunOnWallsMore(name: string, code: string): string {
                     '  /** A door or a blind of the floor being drawn is on its way: the light on the walls waits until it stops. */',
                     '  private fp3dMoving = false;',
                     '',
-                    '  /** Sunlight on walls and doors: not when switched off, not on the tablet level, not while an opening moves. */',
+                    '  /**',
+                    '   * Sunlight on walls and doors: not when switched off, not on the tablet level, not while an opening moves. On a',
+                    '   * boat with a compass every change of the heading would draw it anew: off there unless switched on.',
+                    '   */',
                     '  private fp3dWallSun(): boolean {',
-                    '    return !this.lowQuality && !this.fp3dMoving && this.building?.settings.sun_walls !== false;',
+                    '    return !this.lowQuality && !this.fp3dMoving && (this.building?.settings.sun_walls ?? !this.building?.settings.north_entity);',
                     '  }',
                     '',
                     '  /** Leaves of the doors where they are drawn (openings.ts); one of glass and a passage let the light through. */',
@@ -7984,7 +7987,7 @@ function sunOnWallsMore(name: string, code: string): string {
         code = replaceRequired(
             code,
             '        ${check("sun_patches", st.sun_patches !== false, (v) => ({ sun_patches: v }))}\n',
-            '        ${check("sun_patches", st.sun_patches !== false, (v) => ({ sun_patches: v }))}\n        ${st.sun_patches !== false ? check("sun_walls" as I18nKey, st.sun_walls !== false, (v) => ({ sun_walls: v }), "sun_walls_hint" as I18nKey) : nothing}\n',
+            '        ${check("sun_patches", st.sun_patches !== false, (v) => ({ sun_patches: v }))}\n        ${st.sun_patches !== false ? check("sun_walls" as I18nKey, st.sun_walls ?? !st.north_entity, (v) => ({ sun_walls: v }), "sun_walls_hint" as I18nKey) : nothing}\n',
             'sun on walls: switch in the view',
         );
         code = `import { sunShare as fp3dSunShare } from "${file}";\n${code}`;
@@ -7999,7 +8002,7 @@ function sunOnWallsMore(name: string, code: string): string {
         code = replaceRequired(
             code,
             '          ${this.t("sun_patches")}</label\n        >\n',
-            '          ${this.t("sun_patches")}</label\n        >\n        <label class="fp3d-check fp3d-wide" title=${this.t("sun_walls_hint" as I18nKey)}\n          ><input type="checkbox" .checked=${s.sun_walls !== false} ?disabled=${s.sun_patches === false} @change=${(ev: Event) => set({ sun_walls: (ev.target as HTMLInputElement).checked })} />\n          ${this.t("sun_walls" as I18nKey)}</label\n        >\n',
+            '          ${this.t("sun_patches")}</label\n        >\n        <label class="fp3d-check fp3d-wide" title=${this.t("sun_walls_hint" as I18nKey)}\n          ><input type="checkbox" .checked=${s.sun_walls ?? !s.north_entity} ?disabled=${s.sun_patches === false} @change=${(ev: Event) => set({ sun_walls: (ev.target as HTMLInputElement).checked })} />\n          ${this.t("sun_walls" as I18nKey)}</label\n        >\n',
             'sun on walls: switch in the editor',
         );
         code = `import { isLightSensor as fp3dIsLightSensor } from "${file}";\n${code}`;
