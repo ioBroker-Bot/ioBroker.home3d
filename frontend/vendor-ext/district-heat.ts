@@ -636,6 +636,19 @@ export function houseKeyParts(key: string): { station: string; radiator: string 
 }
 
 /**
+ * The flow's offset beside a line running (dx, dz): across the line, half a GAP out, on the side towards +x (towards
+ * +z where the line runs along x). The riser keeps its flow at +x, so every line meeting it keeps the same side and
+ * flow and return never cross at the shaft.
+ */
+export function pipeSide(dx: number, dz: number): [number, number] {
+    const len = Math.hypot(dx, dz) || 1;
+    const ox = (-dz / len) * (GAP / 2);
+    const oz = (dx / len) * (GAP / 2);
+    const s = ox > 1e-9 ? 1 : ox < -1e-9 ? -1 : oz >= 0 ? 1 : -1;
+    return [s * ox, s * oz];
+}
+
+/**
  * The branch from the riser to one radiator: from where the station stands (the riser comes up there on every floor)
  * along the floor to the radiator and up to its foot. A way laid by hand replaces the middle. The flow runs towards
  * the radiator, the return comes back; both lie beside each other, across the way they run.
@@ -649,10 +662,8 @@ export function houseBranch(
     const foot = (typeof radiator.mount_y === 'number' ? radiator.mount_y : RADIATOR_BASE) + 0.03;
     const mid: Vec3[] = (laid ?? []).map(q => [q[0], y, q[1]]);
     const way: Vec3[] = [[riser[0], y, riser[1]], ...mid, [radiator.x, y, radiator.z], [radiator.x, foot, radiator.z]];
-    // beside each other, across the direction from the riser to the radiator
-    const len = Math.hypot(radiator.x - riser[0], radiator.z - riser[1]) || 1;
-    const ox = (-(radiator.z - riser[1]) / len) * (GAP / 2);
-    const oz = ((radiator.x - riser[0]) / len) * (GAP / 2);
+    // beside each other, across the direction from the riser to the radiator; the flow on the side the riser keeps it
+    const [ox, oz] = pipeSide(radiator.x - riser[0], radiator.z - riser[1]);
     const shift = (sign: number): Vec3[] => way.map((p): Vec3 => [p[0] + sign * ox, p[1], p[2] + sign * oz]);
     return { flow: shift(1), back: shift(-1).reverse() };
 }
@@ -744,9 +755,7 @@ export function houseTrunk(
         ...(laid ?? []).map((q): Vec3 => [q[0], y, q[1]]),
         [riser[0], y, riser[1]],
     ];
-    const len = Math.hypot(riser[0] - station[0], riser[1] - station[1]) || 1;
-    const ox = (-(riser[1] - station[1]) / len) * (GAP / 2);
-    const oz = ((riser[0] - station[0]) / len) * (GAP / 2);
+    const [ox, oz] = pipeSide(riser[0] - station[0], riser[1] - station[1]);
     const shift = (sign: number): Vec3[] => way.map((p): Vec3 => [p[0] + sign * ox, p[1], p[2] + sign * oz]);
     return { flow: shift(1), back: shift(-1).reverse() };
 }

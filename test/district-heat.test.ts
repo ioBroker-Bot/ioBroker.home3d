@@ -10,6 +10,7 @@ import {
     houseBranch,
     houseKey,
     houseKeyParts,
+    pipeSide,
     isRadiator,
     floorLevel,
     riserPoint,
@@ -243,6 +244,11 @@ test('the branch to a radiator runs along the floor from the riser and comes up 
     assert.equal(laid.flow.length, 5);
     assert.ok(laid.flow.slice(0, 4).every(q => q[1] === HOUSE_Y));
     assert.ok(Math.abs(laid.flow[1][2] - 7) < 0.07 && Math.abs(laid.flow[2][2] - 7) < 0.07);
+    // whatever way a line runs, its flow lies on the +x side (on +z along x): the riser keeps it there, so nothing crosses
+    assert.ok(pipeSide(-2.2, 4.2)[0] > 0 && pipeSide(2.4, 5.57)[0] > 0 && pipeSide(-1, -5)[0] > 0);
+    assert.ok(pipeSide(1, 0)[0] === 0 && pipeSide(1, 0)[1] > 0 && pipeSide(-1, 0)[1] > 0);
+    assert.ok(houseBranch([2.7, 0.35], { x: 0.465, z: 4.55 }).flow[0][0] > 2.7, 'towards the office the flow still leaves on +x');
+    assert.ok(houseBranch([2.7, 0.35], { x: 9.775, z: 2.1 }).flow[0][0] > 2.7, 'towards Josi as well');
     // the key names the station first and the radiator after it, and is read back the same way
     assert.equal(houseKey('s', 'r1'), 'heat:s:rad:r1');
     assert.deepEqual(houseKeyParts('heat:s:rad:r1'), { station: 's', radiator: 'r1' });
