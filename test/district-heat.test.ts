@@ -7,6 +7,23 @@ import {
     DISTRICT_POINTS,
     DISTRICT_SIZE,
     districtStation,
+    houseBranch,
+    houseKey,
+    houseKeyParts,
+    pipeSide,
+    isRadiator,
+    floorLevel,
+    riserPoint,
+    houseRiser,
+    houseTrunk,
+    mediaShaft,
+    riserKey,
+    riserOf,
+    SHAFT_MEDIA,
+    shaftMedia,
+    RISER_SLAB,
+    HOUSE_Y,
+    RADIATOR_BASE,
     heatShaft,
     nearestShaft,
     heatEnergy,
@@ -196,7 +213,7 @@ test('the names of the furniture are in the vendor language files', () => {
     // every file of the folder, so that a new language cannot miss them
     const FILES = readdirSync('frontend/public/vendor/lang').filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
     assert.ok(FILES.length >= 19, `only ${FILES.length} language files`);
-    const KEYS = ['furn_heat_transfer', 'furn_heat_point', 'heat_route_flow', 'heat_route_return'];
+    const KEYS = ['furn_heat_transfer', 'furn_heat_point', 'furn_media_shaft', 'heat_route_flow', 'heat_route_return'];
     for (const code of FILES) {
         const table = JSON.parse(readFileSync(`frontend/public/vendor/lang/${code}.json`, 'utf8')) as Record<
             string,
@@ -206,4 +223,125 @@ test('the names of the furniture are in the vendor language files', () => {
             assert.ok(typeof table[key] === 'string' && table[key].trim() !== '', `${key} missing in ${code}.json`);
         }
     }
+});
+
+test('the branch to a radiator runs along the floor from the riser and comes up at its foot', () => {
+    const eg = houseBranch([3.6, 5.6], { x: 0.5, z: 4.7, mount_y: 0.12 });
+    assert.equal(eg.flow.length, 3);
+    assert.equal(eg.flow[0][1], HOUSE_Y);
+    assert.equal(eg.flow[1][1], HOUSE_Y);
+    assert.ok(Math.abs(eg.flow[2][1] - 0.15) < 1e-9, 'comes up to the foot of the radiator');
+    assert.ok(Math.abs(eg.flow[2][0] - 0.5) < 0.07 && Math.abs(eg.flow[2][2] - 4.7) < 0.07);
+    // the return runs the other way round, beside the flow, never on it
+    assert.equal(eg.back.length, 3);
+    assert.ok(Math.abs(eg.back[0][1] - 0.15) < 1e-9, 'the return starts at the foot of the radiator');
+    assert.ok(Math.hypot(eg.back[0][0] - eg.flow[2][0], eg.back[0][2] - eg.flow[2][2]) > 0.05);
+    // a radiator without a mount height hangs on its brackets
+    const og = houseBranch([3.6, 5.6], { x: 8.7, z: 5.9 });
+    assert.ok(Math.abs(og.flow[2][1] - (RADIATOR_BASE + 0.03)) < 1e-9);
+    // a way laid by hand replaces the middle, the ends stay
+    const laid = houseBranch([3.6, 5.6], { x: 8.7, z: 5.9 }, [[3.6, 7], [8.7, 7]]);
+    assert.equal(laid.flow.length, 5);
+    assert.ok(laid.flow.slice(0, 4).every(q => q[1] === HOUSE_Y));
+    assert.ok(Math.abs(laid.flow[1][2] - 7) < 0.07 && Math.abs(laid.flow[2][2] - 7) < 0.07);
+    // whatever way a line runs, its flow lies on the +x side (on +z along x): the riser keeps it there, so nothing crosses
+    assert.ok(pipeSide(-2.2, 4.2)[0] > 0 && pipeSide(2.4, 5.57)[0] > 0 && pipeSide(-1, -5)[0] > 0);
+    assert.ok(pipeSide(1, 0)[0] === 0 && pipeSide(1, 0)[1] > 0 && pipeSide(-1, 0)[1] > 0);
+    assert.ok(houseBranch([2.7, 0.35], { x: 0.465, z: 4.55 }).flow[0][0] > 2.7, 'towards the office the flow still leaves on +x');
+    assert.ok(houseBranch([2.7, 0.35], { x: 9.775, z: 2.1 }).flow[0][0] > 2.7, 'towards Josi as well');
+    // the key names the station first and the radiator after it, and is read back the same way
+    assert.equal(houseKey('s', 'r1'), 'heat:s:rad:r1');
+    assert.deepEqual(houseKeyParts('heat:s:rad:r1'), { station: 's', radiator: 'r1' });
+    assert.equal(houseKeyParts('heat:s:flow'), null);
+    assert.equal(houseKeyParts('grid'), null);
+});
+
+test('the riser shows one piece per floor: up to the ceiling where the station stands, out of the slab above', () => {
+    // the station's floor, radiators above: from the station's foot up to the ceiling
+    const eg = houseRiser([3.6, 5.6], true, true, 2.7);
+    assert.equal(eg.flow.length, 2);
+    assert.ok(eg.flow[0][1] > 0 && eg.flow[0][1] < 0.1);
+    assert.equal(eg.flow[1][1], 2.7);
+    // the return beside it, running down
+    assert.equal(eg.back[0][1], 2.7);
+    assert.ok(Math.abs(eg.back[0][0] - eg.flow[0][0]) > 0.05);
+    // the floor above: out of the slab to where the branches run
+    const og = houseRiser([3.6, 5.6], false, true, 2.5);
+    assert.equal(og.flow[0][1], -RISER_SLAB);
+    assert.equal(og.flow[1][1], HOUSE_Y);
+    // radiators in a cellar: down into the slab, and there down from the ceiling
+    assert.equal(houseRiser([3.6, 5.6], true, false, 2.7).flow[1][1], -RISER_SLAB);
+    assert.equal(houseRiser([3.6, 5.6], false, false, 2.3).flow[0][1], 2.3);
+    // a floor the riser runs through: the piece past the branches, from their height to the ceiling (down to the slab)
+    assert.deepEqual(houseRiser([3.6, 5.6], false, true, 2.5, true).flow.map(q => q[1]), [HOUSE_Y, 2.5]);
+    assert.deepEqual(houseRiser([3.6, 5.6], false, false, 2.3, true).flow.map(q => q[1]), [HOUSE_Y, -RISER_SLAB]);
+});
+
+test('a riser shaft takes the riser: the trunk runs from the station to it, upstairs the pipes come up at its own', () => {
+    // the first shaft of a floor counts, anything else does not
+    assert.deepEqual(riserOf([{ type: 'radiator', x: 1, z: 1 }, { type: 'media_shaft', x: 1.9, z: 0.5 }]), [1.9, 0.5]);
+    assert.equal(riserOf([{ type: 'heat_point', x: 1, z: 1 }]), null);
+    // a shaft that does not carry the heating is no riser for it
+    assert.equal(riserOf([{ type: 'media_shaft', x: 1, z: 1, shaft_media: ['power'] }]), null);
+    assert.deepEqual(riserOf([{ type: 'media_shaft', x: 1, z: 1, shaft_media: ['power', 'heat'] }]), [1, 1]);
+    // the media: the heating alone when nothing is set, else what is set, unknown words dropped
+    assert.deepEqual(shaftMedia({}), ['heat']);
+    assert.deepEqual(shaftMedia({ shaft_media: ['data', 'power', 'gas'] }), ['power', 'data']);
+    assert.deepEqual(SHAFT_MEDIA, ['heat', 'power', 'water', 'data']);
+    assert.equal(riserOf(undefined), null);
+    assert.equal(riserKey('s'), 'heat:s:riser');
+    // the trunk: from the station along the floor to the shaft, side by side, a laid way in the middle
+    const t = houseTrunk([3.6, 5.6], [1.9, 0.5]);
+    assert.equal(t.flow.length, 2);
+    assert.ok(t.flow[0][1] === HOUSE_Y && t.flow[1][1] === HOUSE_Y);
+    assert.ok(Math.abs(t.flow[1][0] - 1.9) < 0.07 && Math.abs(t.flow[1][2] - 0.5) < 0.07);
+    assert.ok(Math.hypot(t.back[0][0] - t.flow[1][0], t.back[0][2] - t.flow[1][2]) > 0.05);
+    assert.equal(houseTrunk([3.6, 5.6], [1.9, 0.5], [[3.6, 0.5]]).flow.length, 3);
+    // a radiator from a pack counts as one; where the riser stands on a floor is worked out in one place for both views
+    assert.ok(isRadiator('radiator') && isRadiator('pack:home3d.bath:towel_radiator') && isRadiator('pack:home3d.utility:radiator_tall'));
+    assert.ok(!isRadiator('heat_transfer') && !isRadiator('pack:home3d.bath:towel_rail'));
+    const floors = [
+        { id: 'eg', elevation: 0, furniture: [{ type: 'media_shaft', x: 1.9, z: 0.5 }] },
+        { id: 'og', elevation: 2.8, furniture: [] },
+        { id: 'dg', elevation: 5.6, furniture: [{ type: 'media_shaft', x: 2.5, z: 1 }] },
+        { id: 'anbau', elevation: 0, furniture: [] },
+    ];
+    assert.equal(floorLevel(floors, floors[1]), 2.8);
+    assert.equal(floorLevel([{ id: 'a', furniture: [] }, { id: 'b', furniture: [] }], { id: 'b', furniture: [] } as never), -1);
+    assert.deepEqual(riserPoint(floors, 'eg', [3.6, 5.6], floors[0]), [1.9, 0.5], 'the station floor: its shaft');
+    assert.deepEqual(riserPoint(floors, 'eg', [3.6, 5.6], floors[1]), [1.9, 0.5], 'no shaft of its own: the nearest one below');
+    assert.deepEqual(riserPoint(floors, 'eg', [3.6, 5.6], floors[2]), [2.5, 1], 'its own shaft');
+    assert.deepEqual(riserPoint(floors, 'eg', [3.6, 5.6], floors[3]), [3.6, 5.6], 'a floor at the same height: the station itself');
+    assert.deepEqual(riserPoint([{ id: 'eg', furniture: [] }, { id: 'og', furniture: [] }], 'eg', [3.6, 5.6], { id: 'og', furniture: [] }), [3.6, 5.6]);
+    // the shaft is drawn as a clear duct - a plinth, four slim posts and a rim, so that it can be tapped in 3D; the
+    // heating's pipes are the scene's riser, so the piece itself draws none of them
+    const cyls: number[][] = [];
+    const boxes: number[][] = [];
+    const segs: number[][] = [];
+    const b = {
+        box: (...a: number[]): void => {
+            boxes.push(a);
+        },
+        cyl: (...a: number[]): void => {
+            cyls.push(a);
+        },
+        seg: (...a: number[]): void => {
+            segs.push(a);
+        },
+    };
+    const colors = { shell: 1, shellTop: 2, panel: 3, display: 4, flow: 5, back: 6, cover: 7, coverTop: 8 };
+    mediaShaft(b as never, colors, { furn: null, faint: null, glow: null } as never, 0.3, 0.3, 2.5);
+    assert.equal(boxes.length, 9, 'a plinth, four posts, four rim pieces');
+    assert.ok(boxes[0][3] <= 0.15, 'only a low plinth on the floor, the duct itself stays clear');
+    assert.ok(boxes.slice(1, 5).every(q => q[3] === 2.5 && q[1] - q[0] <= 0.021), 'slim posts up to the ceiling');
+    assert.equal(segs.length, 0, 'no lines: lines cannot be tapped');
+    assert.equal(cyls.length, 0, 'the heating is the scene\'s riser, not drawn twice');
+    // every other medium set adds its own run, side by side, up to the top of the shaft
+    mediaShaft(b as never, colors, { furn: null, faint: null, glow: null } as never, 0.3, 0.3, 2.5, ['heat', 'power', 'water', 'data']);
+    assert.equal(cyls.length, 3);
+    assert.ok(cyls.every(q => q[4] === 2.5));
+    assert.equal(new Set(cyls.map(q => q[0])).size, 3, 'in a row, none on another');
+    cyls.length = 0;
+    mediaShaft(b as never, colors, { furn: null, faint: null, glow: null } as never, 0.3, 0.3, 2.5, ['power']);
+    assert.equal(cyls.length, 1);
 });

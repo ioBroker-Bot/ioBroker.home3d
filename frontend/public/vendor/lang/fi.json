@@ -2751,5 +2751,6 @@
  "seek_none": "Mitään ei löytynyt.",
  "seek_empty": "Pohjapiirroksessa ei ole vielä huonekaluja eikä laitteita.",
  "seek_more": "{n} lisää, haku rajaa niitä.",
+ "furn_media_shaft": "Talotekniikkakuilu",
  "picture_state_pick": "Valitse datapiste ioBrokerista"
 }

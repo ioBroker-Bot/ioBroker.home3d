@@ -9699,7 +9699,7 @@ function districtHeating(name: string, code: string): string {
         );
     }
     if (name === 'viewer/furniture.ts') {
-        code = `import { districtStation as fp3dDistrictStation, heatShaft as fp3dHeatShaft, DISTRICT_NATURAL as FP3D_DISTRICT_NATURAL, DISTRICT_NEON as FP3D_DISTRICT_NEON } from "${mod}";\n${code}`;
+        code = `import { districtStation as fp3dDistrictStation, heatShaft as fp3dHeatShaft, mediaShaft as fp3dMediaShaft, DISTRICT_NATURAL as FP3D_DISTRICT_NATURAL, DISTRICT_NEON as FP3D_DISTRICT_NEON } from "${mod}";\n${code}`;
         code = replaceRequired(
             code,
             'const FP3D_EDGES = { furn: EDGE_FURN, faint: EDGE_FAINT, glow: EDGE_GLOW };',
@@ -9783,19 +9783,19 @@ function districtRoutes(name: string, code: string): string {
         code = replaceRequired(
             code,
             '  "heat_transfer",\n  "model3d",',
-            '  "heat_transfer",\n  "heat_point",\n  "model3d",',
+            '  "heat_transfer",\n  "heat_point",\n  "media_shaft",\n  "model3d",',
             'district: shaft type',
         );
         code = replaceRequired(
             code,
             '"air_vent", "air_purifier_round", "heat_transfer"',
-            '"air_vent", "air_purifier_round", "heat_transfer", "heat_point"',
+            '"air_vent", "air_purifier_round", "heat_transfer", "heat_point", "media_shaft"',
             'district: shaft group',
         );
         code = replaceRequired(
             code,
             '  heat_transfer: [0.6, 0.4, 1.85],',
-            '  heat_transfer: [0.6, 0.4, 1.85],\n  // the shaft cover where the pipes meet the network\n  heat_point: [0.6, 0.6, 0.06],',
+            '  heat_transfer: [0.6, 0.4, 1.85],\n  // the shaft cover where the pipes meet the network\n  heat_point: [0.6, 0.6, 0.06],\n  // the service shaft: a duct from the floor to the ceiling, the media rising in it\n  media_shaft: [0.3, 0.3, 2.5],',
             'district: shaft size',
         );
     }
@@ -9803,7 +9803,7 @@ function districtRoutes(name: string, code: string): string {
         code = replaceRequired(
             code,
             '  heat_transfer: ["heating", ["utility"]],',
-            '  heat_transfer: ["heating", ["utility"]],\n  heat_point: ["heating", ["garden"]],',
+            '  heat_transfer: ["heating", ["utility"]],\n  heat_point: ["heating", ["garden"]],\n  media_shaft: ["heating", ["bath", "utility", "hall"]],',
             'district: shaft in the library',
         );
     }
@@ -9812,6 +9812,9 @@ function districtRoutes(name: string, code: string): string {
             code,
             '    case "heat_transfer":',
             [
+                '    case "media_shaft":',
+                '      // the riser shaft from above: a square duct with the two pipes in it',
+                '      return [rect(-w / 2, -d / 2, w / 2, d / 2, "fp3d-sym-strong"), circle(-0.06, 0, 0.03), circle(0.06, 0, 0.03)];',
                 '    case "heat_point":',
                 '      // the shaft cover from above',
                 '      return [circle(0, 0, Math.min(w, d) / 2, "fp3d-sym-strong"), circle(0, 0, Math.min(w, d) * 0.38)];',
@@ -9824,7 +9827,7 @@ function districtRoutes(name: string, code: string): string {
         code = replaceRequired(
             code,
             '    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
-            '    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;\n    case "heat_point":\n      fp3dHeatShaft(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;',
+            '    case "heat_transfer":\n      fp3dDistrictStation(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;\n    case "heat_point":\n      fp3dHeatShaft(b, FP3D_DC, FP3D_EDGES, w, d, h);\n      break;\n    case "media_shaft":\n      fp3dMediaShaft(b, FP3D_DC, FP3D_EDGES, w, d, h, (f as { shaft_media?: string[] }).shaft_media ?? undefined);\n      break;',
             'district: shaft drawn',
         );
     }
@@ -9835,21 +9838,21 @@ function districtRoutes(name: string, code: string): string {
         code = replaceRequired(
             code,
             '    }${floor.furniture\n      .filter((m) => (ENERGY_DEVICES as readonly string[]).includes(m.type))',
-            '    }${floor.furniture\n      .filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point"].includes(m.type))',
+            '    }${floor.furniture\n      .filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point", "media_shaft"].includes(m.type))',
             'district: marked in the energy plan',
         );
         // and the list beside it
         code = replaceRequired(
             code,
             'const list = this._doc.floors.flatMap((fl) => fl.furniture.filter((m) => (ENERGY_DEVICES as readonly string[]).includes(m.type)).map((m) => ({ fl, m })));',
-            'const list = this._doc.floors.flatMap((fl) => fl.furniture.filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point"].includes(m.type)).map((m) => ({ fl, m })));',
+            'const list = this._doc.floors.flatMap((fl) => fl.furniture.filter((m) => [...(ENERGY_DEVICES as readonly string[]), "heat_transfer", "heat_point", "media_shaft"].includes(m.type)).map((m) => ({ fl, m })));',
             'district: in the energy devices',
         );
         // their own symbols in the plan of the energy tool (else every device gets the flash)
         code = replaceRequired(
             code,
             'meter: "📟", grid_point: "🏁" };',
-            'meter: "📟", grid_point: "🏁", heat_transfer: "♨", heat_point: "🕳" };',
+            'meter: "📟", grid_point: "🏁", heat_transfer: "♨", heat_point: "🕳", media_shaft: "⇅" };',
             'district: symbols in the energy plan',
         );
         // the pipes run in the ground at their own depth: the height of a cable means nothing to them
@@ -9863,19 +9866,20 @@ function districtRoutes(name: string, code: string): string {
         code = replaceRequired(
             code,
             '"air_purifier_round", "heat_transfer"]);',
-            '"air_purifier_round", "heat_transfer", "heat_point"]);',
+            '"air_purifier_round", "heat_transfer", "heat_point", "media_shaft"]);',
             'district: shaft without a state link',
         );
     }
     if (name === 'components/editor.ts') {
-        code = `import { districtKey as fp3dDistrictKey, districtRuns as fp3dDistrictRuns, houseBox as fp3dHouseBox, nearestShaft as fp3dNearestShaft } from "${
+        code = `import { districtKey as fp3dDistrictKey, districtRuns as fp3dDistrictRuns, houseBox as fp3dHouseBox, houseKey as fp3dHouseKey, houseKeyParts as fp3dHouseKeyParts, nearestShaft as fp3dNearestShaft, riserKey as fp3dRiserKey, riserOf as fp3dRiserOf, riserPoint as fp3dRiserPoint, floorLevel as fp3dFloorLevel, isRadiator as fp3dIsRadiator } from "${
             mod
         }";\n${code}`;
         code = replaceRequired(
             code,
             '    this.cableCache = { doc: b, segs };\n    return segs;',
             [
-                '    // the pipes of every district heating station, so the cable tool can lay them as well',
+                '    // the pipes of every district heating station, so the cable tool can lay them as well; the pipes in the house belong to the first station',
+                '    let houseDone = false;',
                 '    for (const floor of b.floors) {',
                 '      const box = fp3dHouseBox(floor.rooms);',
                 '      if (!box) continue;',
@@ -9892,6 +9896,33 @@ function districtRoutes(name: string, code: string): string {
                 '            segs.push({ floorId: floor.id, a: [way[i - 1][0], 0, way[i - 1][2]], b: [way[i][0], 0, way[i][2]], dist: 0, power: 0, kind: "grid", key });',
                 '          }',
                 '        }',
+                '        if (houseDone) continue;',
+                '        houseDone = true;',
+                '        // where the pipes go up: the shaft of the station floor, else the station; another floor its own shaft, else the nearest one between it and the station (riserPoint, shared with the 3D view)',
+                '        const shaft = fp3dRiserOf(floor.furniture);',
+                '        const same = (fl) => fl.id !== floor.id && fp3dFloorLevel(b.floors, fl) === fp3dFloorLevel(b.floors, floor);',
+                '        const riserAt = (fl) => fp3dRiserPoint(b.floors, floor.id, [f.x, f.z], fl);',
+                '        if (shaft) {',
+                '          // the trunk from the station to its shaft, laid by hand like a cable',
+                '          const key = fp3dRiserKey(f.id);',
+                '          const hand = (b.settings.roof.cables ?? []).find((c) => c.id === key && c.floor_id === floor.id);',
+                '          const pts = [[f.x, f.z], ...(hand && hand.points.length ? hand.points : []), shaft] as [number, number][];',
+                '          for (let i = 1; i < pts.length; i++) {',
+                '            segs.push({ floorId: floor.id, a: [pts[i - 1][0], 0, pts[i - 1][1]], b: [pts[i][0], 0, pts[i][1]], dist: 0, power: 0, kind: "grid", key });',
+                '          }',
+                '        }',
+                '        // and the branch to every radiator of the house: from the riser of its floor to the radiator',
+                '        for (const fl of b.floors) {',
+                '          for (const r of fl.furniture) {',
+                '            if (!fp3dIsRadiator(r.type)) continue;',
+                '            const key = fp3dHouseKey(f.id, r.id);',
+                '            const hand = (b.settings.roof.cables ?? []).find((c) => c.id === key && c.floor_id === fl.id);',
+                '            const pts = [fl.id === floor.id || same(fl) ? [f.x, f.z] : riserAt(fl), ...(hand && hand.points.length ? hand.points : []), [r.x, r.z]] as [number, number][];',
+                '            for (let i = 1; i < pts.length; i++) {',
+                '              segs.push({ floorId: fl.id, a: [pts[i - 1][0], 0, pts[i - 1][1]], b: [pts[i][0], 0, pts[i][1]], dist: 0, power: 0, kind: "grid", key });',
+                '            }',
+                '          }',
+                '        }',
                 '      }',
                 '    }',
                 '    this.cableCache = { doc: b, segs };',
@@ -9904,6 +9935,14 @@ function districtRoutes(name: string, code: string): string {
             '    if (key === "grid") return ',
             [
                 '    if (key.startsWith("heat:")) {',
+                '      if (key.endsWith(":riser")) return furn(key.slice(5, -6)) + " → " + this.t("furn_media_shaft");',
+                '      const branch = fp3dHouseKeyParts(key);',
+                '      if (branch) {',
+                '        // a radiator without a name: its kind and its floor, so that two of them can be told apart',
+                '        const fl = this._doc.floors.find((x) => x.furniture.some((m) => m.id === branch.radiator));',
+                '        const r = fl?.furniture.find((m) => m.id === branch.radiator);',
+                '        return furn(branch.station) + " → " + (r ? r.name || this.t("furn_radiator") + " · " + fl!.name : "?");',
+                '      }',
                 '      const side = key.slice(key.lastIndexOf(":") + 1);',
                 '      const item = key.slice(5, key.lastIndexOf(":"));',
                 '      return furn(item) + " " + this.t((side === "flow" ? "heat_route_flow" : "heat_route_return") as I18nKey);',
@@ -9911,6 +9950,22 @@ function districtRoutes(name: string, code: string): string {
                 '    if (key === "grid") return ',
             ].join('\n'),
             'district: pipe names',
+        );
+        // a heating line belongs to its radiator's floor (the station's lines to the station's): the plan goes there
+        // when it is chosen, so that a way laid now lands on the floor the 3D view reads it from
+        code = replaceRequired(
+            code,
+            '                if (this._cableId && laid && this._doc.floors.some((f) => f.id === laid.floor_id)) this._floorId = laid.floor_id;',
+            [
+                '                if (this._cableId && laid && this._doc.floors.some((f) => f.id === laid.floor_id)) this._floorId = laid.floor_id;',
+                '                else if (this._cableId && key.startsWith("heat:")) {',
+                '                  const branch = fp3dHouseKeyParts(key);',
+                '                  const owner = branch ? branch.radiator : key.split(":")[1];',
+                '                  const fl = this._doc.floors.find((x) => x.furniture.some((m) => m.id === owner));',
+                '                  if (fl) this._floorId = fl.id;',
+                '                }',
+            ].join('\n'),
+            'district: a chosen line takes the plan to its floor',
         );
         code = replaceRequired(
             code,
@@ -9922,11 +9977,13 @@ function districtRoutes(name: string, code: string): string {
     if (name === 'i18n.ts') {
         const de: Record<string, string> = {
             furn_heat_point: 'Fernw\u00e4rme-Schacht',
+            furn_media_shaft: 'Medienschacht',
             heat_route_flow: '\u2192 Netz (Vorlauf)',
             heat_route_return: '\u2190 Netz (R\u00fccklauf)',
         };
         const en: Record<string, string> = {
             furn_heat_point: 'District heating shaft',
+            furn_media_shaft: 'Service shaft',
             heat_route_flow: '\u2192 network (flow)',
             heat_route_return: '\u2190 network (return)',
         };

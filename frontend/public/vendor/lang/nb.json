@@ -2751,5 +2751,6 @@
  "seek_none": "Ingenting funnet.",
  "seek_empty": "Ingen møbler eller enheter i planen ennå.",
  "seek_more": "{n} til, et søk snevrer dem inn.",
+ "furn_media_shaft": "Teknisk sjakt",
  "picture_state_pick": "Velg et datapunkt i ioBroker"
 }

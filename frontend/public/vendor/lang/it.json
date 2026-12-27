@@ -2751,5 +2751,6 @@
  "seek_none": "Nessun risultato.",
  "seek_empty": "Ancora nessun mobile o dispositivo nella pianta.",
  "seek_more": "Altri {n}, una ricerca li restringe.",
+ "furn_media_shaft": "Cavedio impianti",
  "picture_state_pick": "Scegli un punto dati in ioBroker"
 }

@@ -2751,5 +2751,6 @@
  "seek_none": "Nimic găsit.",
  "seek_empty": "Încă nu există mobilă sau dispozitive în plan.",
  "seek_more": "Încă {n}, o căutare le restrânge.",
+ "furn_media_shaft": "Ghenă de instalații",
  "picture_state_pick": "Alege un punct de date în ioBroker"
 }
