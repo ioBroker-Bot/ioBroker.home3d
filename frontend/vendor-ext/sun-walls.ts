@@ -15,6 +15,10 @@ export interface SunPane {
     beyond?: readonly (readonly Vec2[])[];
     /** The colour of the light through a point of the glass (u across, v up, both 0 … 1), faded at the edges. */
     color: (u: number, v: number) => V3;
+    /** The same four corners just outside the glass, where the house's own shade is looked for (sun-shade.ts). */
+    outer?: [V3, V3, V3, V3];
+    /** A window in the roof: only other parts of the roof shade it. */
+    roof?: boolean;
 }
 
 /** What is needed of a wall (geometry/walls.ts). */
