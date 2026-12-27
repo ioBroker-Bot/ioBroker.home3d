@@ -46,8 +46,10 @@ export interface RealDay {
     bg: [string, string];
 }
 
-/** Sky colours by the height of the sun (degrees): clear and overcast, top and bottom (sRGB 0 … 255). The bottom is
- * the same hue as the top, only lighter: blue running into a warm tone looks wrong behind the house. */
+/**
+ * Sky colours by the height of the sun (degrees): clear and overcast, top and bottom (sRGB 0 … 255). The bottom is
+ * the same hue as the top, only lighter: blue running into a warm tone looks wrong behind the house.
+ */
 const SKY: { el: number; clear: [V3, V3]; grey: [V3, V3] }[] = [
     {
         el: -10,
