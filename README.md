@@ -236,6 +236,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (ticaki) Sunlight: with "Sunlight on walls and doors too" the sun also shines through the glass of a front door with glass, and on through a door of glass behind it into the next room. The house's own shade on the windows is worked out faster in a large house.
+
 ### 0.29.0 (2026-12-27)
 
 - (tt-tom17) District heating station: the pipes inside the house. A riser where the station stands, through every floor, and from it a branch to each radiator along the floor and up to its foot, flow red and return blue; shown while a floor is open. The new piece "Service shaft" (library "heating", 0.30 × 0.30 × 2.50 m, a clear duct whose media show inside) moves the riser: placed on the station's floor, the trunk runs from the station to it and the pipes go up there; placed on another floor, they come up at it. The shaft knows which media run through it (heating, electricity, water, data, as checks in the editor); today only the heating uses it, the plan keeps the others. Trunk and every branch can be laid by hand in the energy tool, like a cable, under "<station> → <radiator>". The pipes to a radiator that does not heat rest, and the riser runs only towards floors where one heats. A floor at the same height as the station's hangs on the station itself; the pipes belong to the first station of the house; a pack's radiators (towel radiator, tall design radiator) get a branch too; choosing a heating line in the energy tool takes the plan to its floor.

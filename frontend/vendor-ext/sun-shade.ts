@@ -84,6 +84,25 @@ export function paneLight(
         return true;
     }
     const [c0, c1, , c3] = corners;
+    // only the bodies a ray from the pane can meet at all: seen from above, the rays of the four corners up to a
+    // body's top span a box, and a body whose own box lies beside it is left out for every point of the pane
+    const c2: V3 = [c1[0] + c3[0] - c0[0], c1[1] + c3[1] - c0[1], c1[2] + c3[2] - c0[2]];
+    const ends = [c0, c1, c2, c3];
+    const low = Math.min(...ends.map(c => c[1]));
+    const prisms = shade.prisms.filter(pr => {
+        if (pr.y1 <= low) {
+            return false;
+        }
+        const t = (pr.y1 - low) / toSun[1];
+        const xs = ends.flatMap(c => [c[0], c[0] + toSun[0] * t]);
+        const zs = ends.flatMap(c => [c[2], c[2] + toSun[2] * t]);
+        const [x0, z0, x1, z1] = pr.box;
+        return Math.max(...xs) >= x0 && Math.min(...xs) <= x1 && Math.max(...zs) >= z0 && Math.min(...zs) <= z1;
+    });
+    if (!prisms.length && !shade.faces.length) {
+        return true;
+    }
+    const near: Shade = { prisms, faces: shade.faces, balls: [] };
     const len = (a: V3, b: V3): number => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const count = (l: number): number => Math.max(2, Math.min(MOST, Math.round(l / CELL)));
     const nu = count(len(c0, c1));
@@ -99,7 +118,7 @@ export function paneLight(
                 c0[1] + (c1[1] - c0[1]) * u + (c3[1] - c0[1]) * v,
                 c0[2] + (c1[2] - c0[2]) * u + (c3[2] - c0[2]) * v,
             ];
-            const on = blocked(p, toSun, shade, false) ? 0 : 1;
+            const on = blocked(p, toSun, near, false) ? 0 : 1;
             lit[j * (nu + 1) + i] = on;
             sum += on;
         }

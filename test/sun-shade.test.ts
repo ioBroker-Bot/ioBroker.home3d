@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Face } from '../frontend/vendor-ext/sun-hours';
+import { blocked, type Face } from '../frontend/vendor-ext/sun-hours';
 import { houseShade, paneLight, roofShade, withinOutline, type V3, type Vec2 } from '../frontend/vendor-ext/sun-shade';
 
 const D = Math.PI / 180;
@@ -105,4 +105,43 @@ test('the slab of a balcony above a window shades it, one on the ground does not
     assert.equal(paneLight(pane, sun(60), houseShade(floor(2.5), [])), false);
     assert.equal(paneLight(pane, sun(10), houseShade(floor(2.5), [])), true);
     assert.equal(houseShade(floor(0.1), []).prisms.length, 0);
+});
+
+test('bodies beside the rays of a pane are left out without changing its light', () => {
+    // walls all around the window, near and far, in every direction
+    const walls: { points: Vec2[]; height: number }[] = [];
+    for (let i = -4; i <= 4; i++) {
+        for (let j = -6; j <= 1; j++) {
+            walls.push({
+                points: [
+                    [i * 1.7, j * 1.3 - 0.4],
+                    [i * 1.7 + 0.6, j * 1.3 - 0.4],
+                    [i * 1.7 + 0.6, j * 1.3 - 0.2],
+                    [i * 1.7, j * 1.3 - 0.2],
+                ],
+                height: 1.2 + ((i * 7 + j * 3 + 40) % 5) * 0.6,
+            });
+        }
+    }
+    const shade = houseShade([{ elevation: 0, height: 2.5, rooms: [], walls }], []);
+    let partly = 0;
+    for (const [az, el] of [
+        [0, 20],
+        [40, 35],
+        [-60, 15],
+        [75, 50],
+        [-20, 70],
+    ]) {
+        const d: V3 = [Math.sin(az * D) * Math.cos(el * D), Math.sin(el * D), -Math.cos(az * D) * Math.cos(el * D)];
+        const m = paneLight(pane, d, shade);
+        partly += typeof m === 'function' ? 1 : 0;
+        // the pane is tested at 11 × 11 points: there its light is that of the single ray
+        for (let i = 0; i <= 10; i++) {
+            for (let j = 0; j <= 10; j++) {
+                const lit = blocked([i / 10, 1 + j / 10, -0.03], d, shade, false) ? 0 : 1;
+                assert.equal(typeof m === 'function' ? m(i / 10, j / 10) : Number(m), lit, `sun ${az}/${el} at ${i},${j}`);
+            }
+        }
+    }
+    assert.ok(partly >= 2);
 });
