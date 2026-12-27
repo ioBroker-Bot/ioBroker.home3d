@@ -238,7 +238,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 -->
 ### **WORK IN PROGRESS**
 
-- (ticaki) Furniture packs: 25 pieces no longer flicker on their front when the camera moves (wall fireplace, painting with picture light, dishwashers, server racks and others). A part lay flush in the front of another one; it now stands 2 mm out.
+- (ticaki) Furniture packs: 138 pieces no longer flicker when the camera moves (wall fireplace, painting with picture light, mats, glass wall, pellet boiler, dishwashers and others). Two parts of a different colour shared a face; they now lie 2 mm apart, less in a thin mat.
 
 ### 0.29.0 (2026-12-27)
 
