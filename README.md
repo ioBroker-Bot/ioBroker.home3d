@@ -236,10 +236,12 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.28.0 (2026-12-27)
 
 - (bluefox) 3D view: the contact or tilt sensor of a window or door shows "open"/"closed" in a room's list also without a device class; a contact with the role `sensor.contact` showed "free" like a motion sensor (#22)
 - (ticaki) The soft shadow on the floor along the walls: a short piece of wall between a door and a corner no longer casts a dark bar into the room, and beside doors the shadow runs out softly. Corners at any other angle than a right one no longer show dark wedges.
+- (ticaki) New furniture "Frame for sockets and switches (55 mm)": one to four fields, horizontal or vertical, in the wall or surface-mounted. Each field is a Schuko socket, a switch, a double switch, a dimmer, a blind switch, a double network socket, an aerial socket, a blank cover, a cavity wall box flush with the wall (for a relay behind it, without a frame) or a device of Homematic IP (HmIP-BSL with its two lights, HmIP-WRC6, HmIP-WTH and HmIP-STHD with the values on their display, HmIP-STH), and is linked to its own device.
+- (ticaki) A light whose colour datapoint is a list of colour names (signal lamps of Homematic IP) shows the right colour; a colour picked freely becomes the nearest of them.
 - (ticaki) Sunlight through windows and roof windows also falls on walls and doors and through open doors into the next room, and through the sidelights of a front door; a low sun, whose light meets a wall before it reaches the floor, showed nothing before. "Sunlight on walls and doors too" in the settings switches it off; on the tablet level it stays off, and on a boat with a compass it is off until switched on there.
 - (ticaki) The patches of sunlight on the floor end in a straight line at the walls; before, their edges there were stepped.
 - (ticaki) New style "Homely real" (⚙ → 🎨): nothing is brightened. Every room is only as light as the sky outside, its windows, blinds, open doors and lamps make it: warm in the morning and evening, cold under clouds, dark at night but for the lamps. The style follows the sun by itself.
@@ -262,15 +264,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### 0.24.0 (2026-12-25)
 
 - (bluefox) Robot vacuums: the map of a Roborock can be aligned with the floor plan at its dock (by the shape of the rooms, or moved, turned, sized and mirrored by hand); the adapter's instance then converts every position from the map into the plan and writes it to `home3d.0.robots`, so the robot drives where it really is (#20)
-
-### 0.23.0 (2026-12-25)
-
-- (bluefox) Boats: a lamp or a light strip over a berth with a tank under it switches again; before, a tap within a metre of the tank opened the tank
-- (bluefox) Warnings can be acknowledged with ✓: an acknowledged warning disappears on every screen and shows again only once it was OK and reports an alarm again (new state `home3d.0.acknowledged`)
-- (bluefox) `?quality=low` (or `high`, `auto`) in the address fixes the quality level of the 3D view, also in a kiosk browser that forgets its settings on a restart
-- (bluefox) Floors at the same height (e.g. a floor of its own for the garden) stay together when the house view pulls the floors apart
-- (bluefox) Own 3D objects: the shadow on the floor can be square, round or none
-- (ticaki) Furniture builder: kitchen units. A base, wall or tall unit to the millimetre, its front row by row from top to bottom (drawers, doors, flaps, panels, open compartments, an oven, a dishwasher) with their heights, plinth, worktop with overhang and colour, a sink with a draining board or a hob, filler panels. The worktop and the plinth of one unit can go on over and under its neighbours, which then have none of their own, and into a corner. The help describes it step by step. A unit with an oven or a dishwasher shows its running time and "Done!" like the appliances.
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

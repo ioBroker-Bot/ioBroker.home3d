@@ -35,6 +35,11 @@ export interface RoomObject {
 export interface Binding {
     id?: string;
     map?: Record<string, unknown>;
+    /**
+     * The `map` is a list of named colours (a signal lamp with eight of them): a number it does not know reads as no
+     * colour, an [r, g, b] is written as the nearest of them.
+     */
+    colours?: boolean;
     scale?: number;
     offset?: number;
     /**
