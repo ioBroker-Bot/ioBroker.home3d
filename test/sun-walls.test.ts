@@ -126,6 +126,8 @@ test('the light sensor tells how much of the sun comes through', () => {
     assert.equal(sunShare(st(String(clear), 'W/m²'), 30, now), 1);
     assert.equal(sunShare(st(String(clear * 120), 'lx'), 30, now), 1);
     assert.equal(sunShare(st(String(clear * 0.12), 'klx'), 30, now), 1);
+    assert.equal(sunShare(st(String(clear * 120), 'Lux'), 30, now), 1);
+    assert.equal(sunShare(st(String(clear * 0.12), 'klux'), 30, now), 1);
     assert.equal(sunShare(st(String(clear * 0.5), 'W/m²'), 30, now), 0.5);
     assert.equal(sunShare(st(String(clear * 0.2), 'W/m²'), 30, now), 0);
     // the same light is a clear winter day, but a dull summer one
@@ -139,6 +141,9 @@ test('the light sensor tells how much of the sun comes through', () => {
 test('light sensors for the choice in the editor', () => {
     assert.ok(isLightSensor('sensor.a', { state: '1', attributes: { unit_of_measurement: 'lx' } }));
     assert.ok(isLightSensor('sensor.a', { state: '1', attributes: { unit_of_measurement: 'W/m²' } }));
+    assert.ok(isLightSensor('sensor.a', { state: '1', attributes: { unit_of_measurement: 'lux' } }));
+    assert.ok(isLightSensor('sensor.a', { state: '1', attributes: { unit_of_measurement: 'Lux' } }));
+    assert.ok(isLightSensor('sensor.a', { state: '1', attributes: { unit_of_measurement: 'klux' } }));
     assert.ok(isLightSensor('sensor.a', { state: '1', attributes: { device_class: 'illuminance' } }));
     assert.ok(!isLightSensor('sensor.a', { state: '1', attributes: { unit_of_measurement: 'W' } }));
     assert.ok(!isLightSensor('light.a', { state: 'on', attributes: { unit_of_measurement: 'lx' } }));
@@ -220,4 +225,24 @@ test('the light on the floor reaches the wall in a straight line, without steps'
         return false;
     };
     for (let z = 1.25; z < 1.65; z += 0.013) assert.ok(covered(3.995, z), `gap at the wall, z = ${z}`);
+});
+
+test('a wall under a slope is lit up to its own top and shades only below it', () => {
+    const sloped = walls.map(w => (w.bucket === 2 ? { ...w, top: (x: number) => 0.3 + 0.1 * x } : w));
+    const hit = run(sun(15), { walls: sloped });
+    assert.ok(hit.length > 0);
+    assert.ok(hit.every(h => h.p[1] <= 0.3 + 0.1 * h.p[0] + 1e-6));
+    assert.ok(Math.max(...hit.map(h => h.p[1])) < Math.max(...run(sun(15)).map(h => h.p[1])));
+    // a low wall in the way: the light goes over it, a high one takes it
+    const low: SunWall = { a: [0, 1.5], b: [4, 1.5], left: 0.05, right: 0.05, footprint: [], height: 2.5, bucket: 9 };
+    assert.ok(!run(sun(15), { walls: [...walls, low] }).some(h => h.bucket === 2));
+    assert.ok(run(sun(15), { walls: [...walls, { ...low, top: () => 0.2 }] }).some(h => h.bucket === 2));
+});
+
+test('the leaf of a door with a sidelight stands beside the fixed glass', () => {
+    const door = { start: [0, 0] as Vec2, axis: [1, 0] as Vec2, width: 1.6, toRoom: [0, 1] as Vec2, faceRoom: 0.1, faceOut: 0.1, top: 2, hingeAtStart: true, bucket: 5 };
+    const [whole] = doorLeaves(door, [{ angle: 0, slide: 0 }], false);
+    assert.ok(Math.abs(whole.a[0] - 0.02) < 1e-9 && Math.abs(whole.b[0] - 1.58) < 1e-9);
+    const [leaf] = doorLeaves({ ...door, leaf: [0.02, 1.07] }, [{ angle: 0, slide: 0 }], false);
+    assert.ok(Math.abs(leaf.a[0] - 0.02) < 1e-9 && Math.abs(leaf.b[0] - 1.07) < 1e-9);
 });

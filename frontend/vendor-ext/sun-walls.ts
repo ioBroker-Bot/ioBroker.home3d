@@ -25,8 +25,10 @@ export interface SunWall {
     left: number;
     right: number;
     footprint: readonly Vec2[];
-    /** Its height above the floor. */
+    /** Its height above the floor, the highest of a wall under a slope. */
     height: number;
+    /** A wall under a slope: its top above a plan point (`slopeTop` of geometry/walls.ts). */
+    top?: (x: number, z: number) => number;
     /** Its fold bucket (build.ts); below 0: it never folds away. */
     bucket: number;
     /** A door leaf: it stands in the opening, so it lies in no room. */
@@ -198,6 +200,9 @@ function stops(lo: number, hi: number, at: readonly number[]): number[] {
 /** What meets the floor. */
 export type SunFloorTri = (p: [V3, V3, V3], c: [V3, V3, V3]) => void;
 
+/** How high a wall is above a plan point. */
+const topOf = (w: SunWall, x: number, z: number): number => (w.top ? Math.min(w.height, w.top(x, z)) : w.height);
+
 /** The sunlight on the floor, the walls and the door leaves of a storey, through its doors also in the next room. */
 export function sunOnWalls(input: SunWallsIn, tri: SunTri, floorTri?: SunFloorTri): void {
     const { toSun, cut } = input;
@@ -248,7 +253,10 @@ export function sunOnWalls(input: SunWallsIn, tri: SunTri, floorTri?: SunFloorTr
                     continue;
                 }
                 const y = p[1] + (g[1] - p[1]) * t;
-                if (y < w.height && !gaps.some(o => !o.shut && s > o.s0 && s < o.s1 && y > o.y0 && y < o.y1)) {
+                if (
+                    y < topOf(w, p[0] + dx * t, p[2] + dz * t) &&
+                    !gaps.some(o => !o.shut && s > o.s0 && s < o.s1 && y > o.y0 && y < o.y1)
+                ) {
                     return true;
                 }
             }
@@ -372,7 +380,12 @@ export function sunOnWalls(input: SunWallsIn, tri: SunTri, floorTri?: SunFloorTr
                 );
                 const ys = stops(y0, y1, [cut, ...gaps.flatMap(g => [g.y0, g.y1])]);
                 const k = Math.min(1, facing * 1.5);
-                const topAt = ss.map(s => input.roofUnder?.(fx + ax[0] * s, fz + ax[1] * s) ?? Infinity);
+                // the wall ends under the roof, and where its own top slopes
+                const topAt = ss.map(s => {
+                    const x = fx + ax[0] * s;
+                    const z = fz + ax[1] * s;
+                    return Math.min(input.roofUnder?.(x, z) ?? Infinity, topOf(w, x, z));
+                });
                 const point = (i: number, y: number): V3 => [
                     fx + ax[0] * ss[i],
                     Math.min(y, Math.max(0, topAt[i])),
@@ -425,6 +438,8 @@ export interface SunDoor {
     top: number;
     hingeAtStart: boolean;
     bucket: number;
+    /** Where the leaves stand along the opening, beside the fixed glass of a sidelight (missing: all of it). */
+    leaf?: [number, number];
 }
 
 /** The leaves of a door as walls, standing where the viewer draws them (openings.ts). */
@@ -436,14 +451,15 @@ export function doorLeaves(
     const s = swingOut ? -1 : 1;
     const face = swingOut ? -d.faceOut : d.faceRoom;
     const thick = 0.04;
-    const span = d.width - 0.04;
+    const [x0, x1] = d.leaf ?? [0.02, d.width - 0.02];
+    const span = x1 - x0;
     const lw = leaves.length === 2 ? span / 2 - 0.004 : span;
     return leaves.map(({ angle, slide }, i) => {
         const atStart = i === 0 ? d.hingeAtStart : !d.hingeAtStart;
         const at = (u: number): Vec2 => {
             const n = -thick / 2;
             const along = u * Math.cos(angle) - n * Math.sin(angle) - slide * lw;
-            const x = atStart ? 0.02 + along : d.width - 0.02 - along;
+            const x = atStart ? x0 + along : x1 - along;
             const y = face + s * (n * Math.cos(angle) + u * Math.sin(angle) + (slide ? 0.05 : 0));
             return [d.start[0] + d.axis[0] * x + d.toRoom[0] * y, d.start[1] + d.axis[1] * x + d.toRoom[1] * y];
         };
@@ -513,7 +529,7 @@ function attr(st: LightState, key: string): string {
 }
 
 /**
- * How much of the sun shines through (0 … 1) by a light sensor outside, in lx, klx or W/m²: under a closed cloud cover
+ * How much of the sun shines through (0 … 1) by a light sensor outside, in lx (lux), klx (klux) or W/m²: under a closed cloud cover
  * about a quarter of the light of a clear day is left and nothing casts a shadow, from three quarters on the sun is out.
  * Null: no usable value, or the sun is too low to tell – then the clouds of the weather entity decide.
  */
@@ -530,7 +546,9 @@ export function sunShare(st: LightState | undefined, elevation: number, now: num
         return null;
     }
     const unit = attr(st, 'unit_of_measurement').toLowerCase();
-    const watt = /^w\/m(²|2|\^2)$/.test(unit) ? value : (unit === 'klx' ? value * 1000 : value) / LUX_PER_WATT;
+    const watt = /^w\/m(²|2|\^2)$/.test(unit)
+        ? value
+        : (/^k(lx|lux)$/.test(unit) ? value * 1000 : value) / LUX_PER_WATT;
     const share = (watt / clearSky(elevation) - 0.25) / 0.5;
     // in steps of 5 %, so that not every new value redraws the light
     return Math.round(Math.min(1, Math.max(0, share)) * 20) / 20;
@@ -542,5 +560,7 @@ export function isLightSensor(id: string, st: LightState | undefined): boolean {
         return false;
     }
     const unit = attr(st, 'unit_of_measurement');
-    return ['illuminance', 'irradiance'].includes(attr(st, 'device_class')) || /^(k?lx|w\/m(²|2|\^2))$/i.test(unit);
+    return (
+        ['illuminance', 'irradiance'].includes(attr(st, 'device_class')) || /^(k?lx|k?lux|w\/m(²|2|\^2))$/i.test(unit)
+    );
 }
