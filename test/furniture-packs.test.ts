@@ -89,3 +89,46 @@ test('the packs in the page\'s language', () => {
     assert.deepEqual(servedPacks({ packs: 'x' }, 'de'), []);
     assert.deepEqual(servedPacks({ packs: [{ id: 'a' }, { id: 'b', name: {}, items: [] }] }, 'de').map(p => p.name), ['b']);
 });
+
+test('no part lies flush in the front of another one: the two faces would flicker', () => {
+    interface Box {
+        shape: string;
+        x: number;
+        z: number;
+        w: number;
+        d: number;
+        y: number;
+        h: number;
+        color: string;
+        rot?: number;
+    }
+    const flush: string[] = [];
+    for (const pack of file.packs) {
+        for (const item of pack.items) {
+            const [W, D, H] = item.size as number[];
+            const boxes = (item.parts as Box[]).filter(p => p.shape === 'box' && !p.rot);
+            // in metres: left, right, bottom, top and the front face
+            const span = (p: Box): number[] => [
+                (p.x - p.w / 2) * W,
+                (p.x + p.w / 2) * W,
+                p.y * H,
+                Math.min(H, (p.y + p.h) * H),
+                (p.z + p.d / 2) * D,
+            ];
+            const within = (a: number[], b: number[]): boolean =>
+                a[0] >= b[0] - 4e-4 && a[1] <= b[1] + 4e-4 && a[2] >= b[2] - 4e-4 && a[3] <= b[3] + 4e-4;
+            boxes.forEach((p, i) => {
+                for (const q of boxes.slice(i + 1)) {
+                    const a = span(p);
+                    const b = span(q);
+                    const wide = Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0.003;
+                    const high = Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 0.003;
+                    if (p.color !== q.color && Math.abs(a[4] - b[4]) < 4e-4 && wide && high && (within(a, b) || within(b, a))) {
+                        flush.push(`${pack.id}:${String(item.id)}`);
+                    }
+                }
+            });
+        }
+    }
+    assert.deepEqual([...new Set(flush)], []);
+});
