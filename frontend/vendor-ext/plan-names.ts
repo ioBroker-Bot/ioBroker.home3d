@@ -99,6 +99,10 @@ let source: {
 };
 let names: Map<string, string> | null = null;
 let namedLinks: ReadonlyMap<string, OpeningLinks> | null | undefined = null;
+/** The sensors of all windows and doors (openingSensors), worked out again for another building or other links. */
+let sensors: Set<string> | null = null;
+let sensorLinks: ReadonlyMap<string, OpeningLinks> | null | undefined = null;
+let sensorBuilding: BuildingNames | null | undefined = null;
 
 /**
  * The building whose names count; `links` gives the sensors of its openings as the 3D view assigns them now (asked
@@ -110,6 +114,7 @@ export function setPlanNames(
 ): void {
     source = { building, links };
     names = null;
+    sensors = null;
 }
 
 /** True while `links` is asked: what it does may ask for names again (the 3D view sorts the devices of a room by them). */
@@ -131,4 +136,52 @@ export function planName(entityId: string): string | undefined {
         asking = false;
     }
     return names.get(entityId);
+}
+
+/**
+ * The contacts and tilt sensors of all windows, doors and roof windows, named or not (`links` as for planNames). Such
+ * a sensor tells open or closed, whatever its device class: a contact with the role `sensor.contact` has none, and
+ * the 3D view wrote "Frei" for it as for a motion sensor (#22).
+ */
+export function openingSensors(
+    building: BuildingNames | null | undefined,
+    links?: ReadonlyMap<string, OpeningLinks> | null,
+): Set<string> {
+    const out = new Set<string>();
+    const add = (o: OpeningNamed, l: OpeningLinks | undefined): void => {
+        const s: OpeningLinks = l ?? { contact: o.contact, tilt: o.tilt, contact2: o.contact2, tilt2: o.tilt2 };
+        for (const id of [s.contact, s.tilt, s.contact2, s.tilt2]) {
+            if (id && id !== 'none') {
+                out.add(id);
+            }
+        }
+    };
+    for (const f of building?.floors ?? []) {
+        for (const o of f.openings ?? []) {
+            add(o, links?.get(o.id));
+        }
+    }
+    for (const w of building?.settings?.roof?.windows ?? []) {
+        add(w, undefined);
+    }
+    return out;
+}
+
+/** Whether this entity is the contact or tilt sensor of a window or door of the plan (false while those are worked out). */
+export function openingSensor(entityId: string): boolean {
+    if (asking) {
+        return false;
+    }
+    asking = true;
+    try {
+        const links = source.links?.() ?? null;
+        if (!sensors || links !== sensorLinks || source.building !== sensorBuilding) {
+            sensors = openingSensors(source.building, links);
+            sensorLinks = links;
+            sensorBuilding = source.building;
+        }
+    } finally {
+        asking = false;
+    }
+    return sensors.has(entityId);
 }

@@ -236,6 +236,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (bluefox) 3D view: the contact or tilt sensor of a window or door shows "open"/"closed" in a room's list also without a device class; a contact with the role `sensor.contact` showed "free" like a motion sensor (#22)
+
 ### 0.27.0 (2026-12-26)
 
 - (bluefox) Editor: every datapoint field of a glass card (start, pause, battery, the rooms of a robot vacuum …) and of the other modules has the button "ioBroker …", which chooses the datapoint in the object browser and connects it at once

@@ -11328,6 +11328,17 @@ function deviceNames(name: string, code: string): string {
             'names: entity name',
         );
     }
+    if (name === 'markers.ts') {
+        // the contact or tilt sensor of a window or door tells open or closed, whatever its class: "Frei" was the text
+        // of a contact with the role sensor.contact, as for a motion sensor (#22)
+        code = `import { openingSensor as fp3dOpeningSensor } from "${root}/frontend/vendor-ext/plan-names.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      const opening = ["door", "window", "opening", "garage_door"].includes(a.device_class as string);\n',
+            '      const opening = ["door", "window", "opening", "garage_door"].includes(a.device_class as string) || fp3dOpeningSensor(st.entity_id);\n',
+            'names: opening sensor text',
+        );
+    }
     if (name === 'components/view3d.ts') {
         code = imports + code;
         code = replaceRequired(
