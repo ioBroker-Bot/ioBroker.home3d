@@ -190,13 +190,18 @@ test('the signal lamp of a HmIP-BSL: its colour is a number with a name', async 
     assert.equal(shown(4, 0).state, 'off');
     const w = access(lamp);
     await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [0, 255, 0] }, w.io);
-    // a colour the lamp does not have leaves the one it shows
-    await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [10, 20, 30] }, w.io);
-    assert.deepEqual(w.written, [
-        ['hm-rpc.1.X.8.LEVEL', 100],
-        ['hm-rpc.1.X.8.COLOR', 2],
-        ['hm-rpc.1.X.8.LEVEL', 100],
-    ]);
+    // a colour the lamp does not have becomes the nearest it has: a dark orange red, a pale blue white
+    await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [120, 40, 0] }, w.io);
+    await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [200, 210, 255] }, w.io);
+    await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [3, 2, 8] }, w.io);
+    await execute([m], 'light', 'turn_on', { entity_id: 'light.led', rgb_color: [250, 240, 20] }, w.io);
+    assert.deepEqual(
+        w.written.filter(([id]) => id.endsWith('COLOR')).map(([, v]) => v),
+        [2, 4, 7, 0, 6],
+    );
+    // 8 "old value" and 9 "do not care" are no colours
+    assert.equal(shown(8, 100).attributes.rgb_color, null);
+    assert.equal(shown(9, 100).state, 'on');
 });
 
 test('a white tone of 0 … 100 % runs from warm to cold, one in Kelvin stays as it is', () => {

@@ -379,13 +379,15 @@ function light(entityId: string, name: string, p: Parts, objects: Record<string,
         });
         modes.push('rgb');
     } else if (p.hue && namedColours(objects[p.hue])) {
-        // a signal lamp of Homematic IP: one of eight colours, by its number
+        // a signal lamp of Homematic IP: one of eight colours, by its number; another number (8 "old value",
+        // 9 "do not care" are only written) is no colour, a colour picked freely becomes the nearest of the eight
         const list = Object.entries(namedColours(objects[p.hue])!);
-        attributes.rgb_color = { id: p.hue, map: Object.fromEntries(list) };
+        attributes.rgb_color = { id: p.hue, map: Object.fromEntries(list), colours: true };
         on.push({
             id: p.hue,
             field: 'rgb_color',
             map: Object.fromEntries(list.map(([n, rgb]) => [String(rgb), Number(n)])),
+            colours: true,
             optional: true,
         });
         modes.push('rgb');

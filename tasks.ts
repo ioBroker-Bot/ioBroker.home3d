@@ -10895,7 +10895,7 @@ function wallFrameMore(name: string, code: string): string {
         );
     }
     if (name === 'components/editor.ts') {
-        code = `import { FLUSH as FP3D_FLUSH, flushDepth as fp3dFlushDepth, INSERTS as FP3D_INSERTS, LINKS as FP3D_LINKS, MAX_FIELDS as FP3D_MAX_FIELDS, SURFACE as FP3D_SURFACE, fieldsOf as fp3dFieldsOf, hasDisplay as fp3dHasDisplay, frameDepth as fp3dFrameDepth, frameShape as fp3dFrameShape, insertOf as fp3dInsertOf, type FrameField as Fp3dFrameField, type LinkKey as Fp3dLinkKey } from "${file}";\n${code}`;
+        code = `import { FLUSH as FP3D_FLUSH, flushDepth as fp3dFlushDepth, INSERTS as FP3D_INSERTS, LINKS as FP3D_LINKS, MAX_FIELDS as FP3D_MAX_FIELDS, SURFACE as FP3D_SURFACE, fieldsOf as fp3dFieldsOf, hasDisplay as fp3dHasDisplay, frameDepth as fp3dFrameDepth, frameShape as fp3dFrameShape, insertOf as fp3dInsertOf, fitsLink as fp3dFitsLink, linkKind as fp3dLinkKind, withInsert as fp3dWithInsert, type FrameField as Fp3dFrameField, type LinkKey as Fp3dLinkKey } from "${file}";\n${code}`;
         for (const [before, after, label] of [
             [
                 '  switches: ["wall_switch", "wall_socket", "wall_panel",',
@@ -10930,16 +10930,21 @@ function wallFrameMore(name: string, code: string): string {
                     '    // boxes alone sit flush with the wall, with anything else in a frame before it; a depth of its own stays',
                     '    const flush = (next: Fp3dFrameField[]) => (Math.abs(f.d - fp3dFlushDepth(fields)) < 0.0005 ? fp3dFrameDepth(f, fp3dFlushDepth(next)) : {});',
                     '    const shape = (next: Fp3dFrameField[], down: boolean) => this.updateFurniture({ ...fp3dFrameShape(f, next, down), ...flush(next) });',
-                    '    const set = (i: number, patch: Partial<Fp3dFrameField>) => {',
-                    '      const next = fields.map((g, k) => (k === i ? { ...g, ...patch } : g));',
+                    '    const put = (i: number, field: Fp3dFrameField) => {',
+                    '      const next = fields.map((g, k) => (k === i ? field : g));',
                     '      this.updateFurniture({ gangs: next, ...flush(next) });',
                     '    };',
-                    '    const switches = this.entityOptions((id) => /^(light|switch|input_boolean|fan|button)\\./.test(id));',
-                    '    const lights = this.entityOptions((id) => id.startsWith("light."));',
-                    '    const covers = this.entityOptions((id) => id.startsWith("cover."));',
-                    '    const power = this.entityOptions((id) => this.isPowerSensor(id));',
-                    '    const climates = this.entityOptions((id) => id.startsWith("climate."));',
+                    '    const set = (i: number, patch: Partial<Fp3dFrameField>) => put(i, { ...fields[i], ...patch });',
                     '    const measures = (what: string) => this.entityOptions((id) => id.startsWith("sensor.") && this.hass?.states[id]?.attributes.device_class === what);',
+                    '    const options = {',
+                    '      switch: this.entityOptions((id) => fp3dFitsLink("switch", id)),',
+                    '      light: this.entityOptions((id) => fp3dFitsLink("light", id)),',
+                    '      cover: this.entityOptions((id) => fp3dFitsLink("cover", id)),',
+                    '      climate: this.entityOptions((id) => fp3dFitsLink("climate", id)),',
+                    '      power: this.entityOptions((id) => this.isPowerSensor(id)),',
+                    '      temp: measures("temperature"),',
+                    '      humidity: measures("humidity"),',
+                    '    };',
                     '    const label = (insert: string, key: Fp3dLinkKey) =>',
                     '      key === "power" ? this.t("furn_power")',
                     '        : key === "temp" || key === "humidity" ? t(`frame_${key}`)',
@@ -10971,7 +10976,7 @@ function wallFrameMore(name: string, code: string): string {
                     '        const insert = fp3dInsertOf(g);',
                     '        return html`<label class="fp3d-field"',
                     '            >${t("frame_field")} ${i + 1}',
-                    '            <select ?disabled=${!admin} @change=${(e: Event) => set(i, { insert: (e.target as HTMLSelectElement).value })}>',
+                    '            <select ?disabled=${!admin} @change=${(e: Event) => put(i, fp3dWithInsert(g, (e.target as HTMLSelectElement).value))}>',
                     '              ${FP3D_INSERTS.map((v) => html`<option value=${v} ?selected=${v === insert}>${t(`frame_${v}`)}</option>`)}',
                     '            </select></label',
                     '          >',
@@ -10980,7 +10985,7 @@ function wallFrameMore(name: string, code: string): string {
                     '              `${label(insert, key)}${fields.length > 1 ? ` (${i + 1})` : ""}`,',
                     '              g[key] ?? null,',
                     '              undefined,',
-                    '              key === "power" ? power : key === "temp" ? measures("temperature") : key === "humidity" ? measures("humidity") : fp3dHasDisplay(insert) ? climates : key === "led" || key === "led2" || insert === "dimmer" ? lights : insert === "blind" ? covers : switches,',
+                    '              options[fp3dLinkKind(insert, key)],',
                     '              (v) => set(i, { [key]: v && v !== "none" ? v : null }),',
                     '            ),',
                     '          )}`;',

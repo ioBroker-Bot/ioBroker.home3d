@@ -263,6 +263,32 @@ function rgbToHs(rgb: unknown): [number, number] | null {
     }
     return [Math.round((((h * 60) % 360) + 360) % 360), Math.round(max ? (d / max) * 100 : 0)];
 }
+/**
+ * The entry of a map of colours ("255,0,0" → 4) nearest to an [r, g, b]. The lamp's brightness is a datapoint of its
+ * own, so a dark red is red; only what is nearly black is black.
+ */
+function nearestColour(rgb: unknown, map: Record<string, unknown>): unknown {
+    if (!Array.isArray(rgb) || rgb.length < 3 || rgb.slice(0, 3).some(v => !Number.isFinite(Number(v)))) {
+        return undefined;
+    }
+    const c = rgb.slice(0, 3).map(v => Math.max(0, Math.min(255, Number(v))));
+    const top = Math.max(...c);
+    const want = top < 16 ? [0, 0, 0] : c.map(v => (v * 255) / top);
+    let best: unknown;
+    let least = Infinity;
+    for (const [key, value] of Object.entries(map)) {
+        const have = key.split(',').map(Number);
+        if (have.length !== 3 || have.some(v => !Number.isFinite(v))) {
+            continue;
+        }
+        const d = have.reduce((sum, v, i) => sum + (v - want[i]) ** 2, 0);
+        if (d < least) {
+            least = d;
+            best = value;
+        }
+    }
+    return best;
+}
 /** A value of ioBroker as the device shows it (`write`: a value of the device as ioBroker takes it). */
 export function transformed(value: unknown, binding: Binding, write = false): any {
     if (binding?.convert === 'wmo') {
@@ -287,6 +313,9 @@ export function transformed(value: unknown, binding: Binding, write = false): an
     }
     if (binding?.map && Object.hasOwn(binding.map, String(value))) {
         return binding.map[String(value)];
+    }
+    if (binding?.map && binding.colours) {
+        return write ? nearestColour(value, binding.map) : null;
     }
     if (binding?.scale !== undefined || binding?.offset !== undefined) {
         // without the noise of the arithmetic (57 × 0.01 is 0.5700000000000001)
@@ -492,7 +521,7 @@ async function execute(
                 fail(t('param_missing', { field: String(r.field) }));
             }
             // a choice its map does not know is for another rule (a TV's app or its input)
-            if (r.optional && r.map && has && !Object.hasOwn(r.map, String(given[r.field!]))) {
+            if (r.optional && r.map && !r.colours && has && !Object.hasOwn(r.map, String(given[r.field!]))) {
                 continue;
             }
             const o = (await io.getObjects([r.id]))[r.id];

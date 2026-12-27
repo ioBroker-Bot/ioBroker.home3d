@@ -22,6 +22,7 @@ import {
     INSERTS,
     insertOf,
     opensMenu,
+    withInsert,
     SURFACE,
     type FrameField,
     type Insert,
@@ -83,6 +84,26 @@ test('a dimmer, a blind and a button open the menu, a switch switches at once', 
     assert.ok(opensMenu(frame({ insert: 'switch', entity: 'button.a' })));
     assert.ok(!opensMenu(frame({ insert: 'schuko', entity: 'switch.a' })));
     assert.ok(!opensMenu(frame({ insert: 'dimmer', entity: null })));
+    // a thermostat is set in its menu, whatever it is linked to
+    assert.ok(opensMenu(frame({ insert: 'hmip_wth', entity: 'switch.a' })));
+    assert.ok(opensMenu(frame({ insert: 'hmip_sthd', entity: 'climate.a' })));
+});
+
+test('another insert keeps only the links that fit it', () => {
+    const socket = { insert: 'schuko', entity: 'switch.a', power: 'sensor.p' };
+    assert.deepEqual(withInsert(socket, 'hmip_wth'), { insert: 'hmip_wth', entity: null });
+    assert.ok(!frameKeys(frame(withInsert(socket, 'hmip_wth'))).length);
+    assert.deepEqual(withInsert(socket, 'box'), { insert: 'box', entity: 'switch.a', power: 'sensor.p' });
+    assert.deepEqual(withInsert(socket, 'switch'), { insert: 'switch', entity: 'switch.a' });
+    assert.deepEqual(withInsert(socket, 'dimmer'), { insert: 'dimmer', entity: null });
+    assert.deepEqual(withInsert({ insert: 'switch', entity: 'light.a' }, 'dimmer'), { insert: 'dimmer', entity: 'light.a' });
+    assert.deepEqual(withInsert({ insert: 'blind', entity: 'cover.a' }, 'switch'), { insert: 'switch', entity: null });
+    const wth = { insert: 'hmip_wth', entity: 'climate.a', temp: 'sensor.t', humidity: 'sensor.h' };
+    assert.deepEqual(withInsert(wth, 'hmip_sth'), { insert: 'hmip_sth', entity: null, temp: 'sensor.t', humidity: 'sensor.h' });
+    assert.deepEqual(withInsert(wth, 'hmip_sthd'), { ...wth, insert: 'hmip_sthd' });
+    assert.deepEqual(withInsert(wth, 'lan'), { insert: 'lan', entity: null });
+    const bsl = { insert: 'hmip_bsl', entity: 'switch.a', entity2: 'switch.b', led: 'light.a', led2: 'light.b' };
+    assert.deepEqual(withInsert(bsl, 'double'), { insert: 'double', entity: 'switch.a', entity2: 'switch.b' });
 });
 
 test('turned upright or longer its middle keeps its height', () => {

@@ -170,15 +170,64 @@ export function fieldSensors(g: FrameField): { temp: string | null; humidity: st
     };
 }
 
+/** What kind of device a link of an insert takes: the editor offers these, another insert keeps only these. */
+export type LinkKind = 'switch' | 'light' | 'cover' | 'climate' | 'power' | 'temp' | 'humidity';
+
+export function linkKind(insert: Insert, key: LinkKey): LinkKind {
+    if (key === 'power' || key === 'temp' || key === 'humidity') {
+        return key;
+    }
+    if (hasDisplay(insert)) {
+        return 'climate';
+    }
+    if (key === 'led' || key === 'led2' || insert === 'dimmer') {
+        return 'light';
+    }
+    return insert === 'blind' ? 'cover' : 'switch';
+}
+
+const DOMAINS: Partial<Record<LinkKind, RegExp>> = {
+    switch: /^(light|switch|input_boolean|fan|button)\./,
+    light: /^light\./,
+    cover: /^cover\./,
+    climate: /^climate\./,
+};
+
+/** Whether a device may be linked as this kind; the sensors are chosen by what they measure, not by their name. */
+export const fitsLink = (kind: LinkKind, id: string): boolean => DOMAINS[kind]?.test(id) ?? true;
+
+/**
+ * A field with another insert: it keeps only the links the new insert has and that fit it. A switch made a
+ * thermostat does not keep the switch's relay, a socket made a box keeps its relay and its power.
+ */
+export function withInsert(g: FrameField, insert: string): FrameField {
+    const from = insertOf(g);
+    const to = insertOf({ insert });
+    const out: FrameField = { insert: to, entity: null };
+    for (const key of LINKS[to]) {
+        const id = LINKS[from].includes(key) ? ref(g[key]) : null;
+        const kind = linkKind(to, key);
+        if (id && fitsLink(kind, id) && (DOMAINS[kind] || linkKind(from, key) === kind)) {
+            out[key] = id;
+        }
+    }
+    return out;
+}
+
 /**
  * Whether a tap opens the menu even with one key: a dimmer and a thermostat are set, a blind is moved up or down, a
- * button pressed; a sensor shows its values; what sits in a box is not switched by accident.
+ * button pressed; a sensor shows its values; what sits in a box is not switched by accident. An insert with a display
+ * always opens it, whatever it is linked to.
  */
 export function opensMenu(f: FrameItem): boolean {
     return (
         isFrame(f) &&
         (frameKeys(f).some(
-            k => k.insert === 'dimmer' || k.insert === 'box' || !/^(light|switch|input_boolean|fan)\./.test(k.entity),
+            k =>
+                k.insert === 'dimmer' ||
+                k.insert === 'box' ||
+                hasDisplay(k.insert) ||
+                !/^(light|switch|input_boolean|fan)\./.test(k.entity),
         ) ||
             fieldsOf(f).some(g => fieldInfos(g).length > 0))
     );
