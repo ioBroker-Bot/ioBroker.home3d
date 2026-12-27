@@ -238,6 +238,8 @@ stops when the dialog closes. No camera server is installed by this feature.
 -->
 ### **WORK IN PROGRESS**
 
+- (bluefox) 3D view: the contact or tilt sensor of a window or door shows "open"/"closed" in a room's list also without a device class; a contact with the role `sensor.contact` showed "free" like a motion sensor (#22)
+- (ticaki) The soft shadow on the floor along the walls: a short piece of wall between a door and a corner no longer casts a dark bar into the room, and beside doors the shadow runs out softly. Corners at any other angle than a right one no longer show dark wedges.
 - (ticaki) Sunlight through windows and roof windows also falls on walls and doors and through open doors into the next room; a low sun, whose light meets a wall before it reaches the floor, showed nothing before. "Sunlight on walls and doors too" in the settings switches it off; on the tablet level it stays off.
 - (ticaki) The patches of sunlight on the floor end in a straight line at the walls; before, their edges there were stepped.
 - (ticaki) No bright patch straight under a roof window any more: the light of the sky lights the whole room evenly, only the sun casts a patch.
