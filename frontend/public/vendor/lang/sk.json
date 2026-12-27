@@ -2715,5 +2715,6 @@
  "seek_none": "Nič sa nenašlo.",
  "seek_empty": "V pláne zatiaľ nie je žiadny nábytok ani zariadenie.",
  "seek_more": "Ďalších {n}, hľadanie ich zúži.",
- "furn_media_shaft": "Inštalačná šachta"
+ "furn_media_shaft": "Inštalačná šachta",
+ "picture_state_pick": "Vybrať dátový bod v ioBroker"
 }

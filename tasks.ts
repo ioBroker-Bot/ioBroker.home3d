@@ -7736,6 +7736,48 @@ function qualityFromUrl(name: string, code: string): string {
 }
 
 /**
+ * The soft dark hem on the floor along the walls (wall-shade.ts): a few centimetres of wall between a door and a corner
+ * cast a narrow bar 42 cm into the room, and beside every door the hem ended in a hard edge.
+ */
+function wallShade(name: string, code: string): string {
+    if (name !== 'viewer/build.ts') {
+        return code;
+    }
+    code = `import { drawHems as fp3dDrawHems, type HemPart as Fp3dHemPart } from "${root}/frontend/vendor-ext/wall-shade.ts";\n${code}`;
+    code = replaceRequired(
+        code,
+        '  const y = 0.002;\n  for (const e of edges) {\n',
+        '  const y = 0.002;\n  const parts: Fp3dHemPart[] = [];\n  for (const e of edges) {\n',
+        'hem of the walls: parts',
+    );
+    return replaceRequired(
+        code,
+        [
+            '      const a2: Vec2 = [a[0] + n[0] * SHADOW_WIDTH, a[1] + n[1] * SHADOW_WIDTH];',
+            '      const b2: Vec2 = [b[0] + n[0] * SHADOW_WIDTH, b[1] + n[1] * SHADOW_WIDTH];',
+            '      // the layer is drawn double-sided, so the winding does not matter',
+            '      buf.tri([a[0], y, a[1]], [a2[0], y, a2[1]], [b2[0], y, b2[1]], dark, clear, clear);',
+            '      buf.tri([a[0], y, a[1]], [b2[0], y, b2[1]], [b[0], y, b[1]], dark, clear, dark);',
+            '    }',
+            '  }',
+            '',
+        ].join('\n'),
+        [
+            '      const off = (p: Vec2, q: Vec2) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-3;',
+            '      parts.push({ a, b, cutA: off(a, e.a), cutB: off(b, e.b) });',
+            '    }',
+            '  }',
+            '  const at = (p: Vec2) => [p[0], y, p[1]];',
+            '  const tone = (d: number) => clear.clone().lerp(dark, d);',
+            '  // the layer is drawn double-sided, so the winding does not matter',
+            '  fp3dDrawHems(parts, edges, SHADOW_WIDTH, (p, d) => buf.tri(at(p[0]), at(p[1]), at(p[2]), tone(d[0]), tone(d[1]), tone(d[2])));',
+            '',
+        ].join('\n'),
+        'hem of the walls',
+    );
+}
+
+/**
  * Floors at the same height stay together when the house view pulls the floors apart: a floor of its own for the
  * garden at the ground floor's height lay one step above or below it before, by the order of the list.
  */
@@ -7963,6 +8005,71 @@ function findItems(name: string, code: string): string {
             '',
         ].join('\n'),
         'find: styles',
+    );
+    return code;
+}
+
+/**
+ * A module's datapoint field (a glass card's start, pause, battery, a robot vacuum's rooms, the pool's sensors …) gets
+ * the button "ioBroker …" beside its list of devices: the datapoint is chosen in the object browser of ioBroker and
+ * becomes a device of the plan if it is none yet (`iobroker-pick-entity` of datapoint.ts, with the field's label as
+ * the browser's title and its `pick`: "clean_room" makes a Dreame's room checkbox a button that cleans that room).
+ */
+function pickEntities(name: string, code: string): string {
+    if (name !== 'components/editor.ts') {
+        return code;
+    }
+    code = replaceRequired(
+        code,
+        '        case "entity":\n          return this.entitySelect(f.label, f.value, f.auto, this.entityOptions(f.filter), (v) => f.set(v));\n',
+        [
+            '        case "entity":',
+            '          return html`<div class="fp3d-wide fp3d-io-pick">',
+            '            ${this.entitySelect(f.label, f.value, f.auto, this.entityOptions(f.filter), (v) => f.set(v))}',
+            '            <button',
+            '              class="fp3d-btn"',
+            '              ?disabled=${!admin}',
+            '              title=${this.t("picture_state_pick")}',
+            '              @click=${() =>',
+            '                window.dispatchEvent(',
+            '                  new CustomEvent("iobroker-pick-entity", {',
+            '                    detail: {',
+            '                      entityId: f.value && f.value !== "none" ? f.value : (f.auto ?? null),',
+            '                      title: f.label,',
+            '                      pick: (f as { pick?: string }).pick,',
+            '                      done: (id: string) => f.set(id),',
+            '                    },',
+            '                  }),',
+            '                )}',
+            '            >',
+            '              ioBroker …',
+            '            </button>',
+            '          </div>`;',
+            '',
+        ].join('\n'),
+        'pick entities: field',
+    );
+    code = replaceRequired(
+        code,
+        '      .fp3d-sun-rows {\n',
+        [
+            '      .fp3d-io-pick {',
+            '        display: flex;',
+            '        gap: 6px;',
+            '        align-items: flex-end;',
+            '      }',
+            '      .fp3d-io-pick > label {',
+            '        flex: 1;',
+            '        min-width: 0;',
+            '      }',
+            '      .fp3d-io-pick > .fp3d-btn {',
+            '        flex: none;',
+            '        white-space: nowrap;',
+            '      }',
+            '      .fp3d-sun-rows {',
+            '',
+        ].join('\n'),
+        'pick entities: styles',
     );
     return code;
 }
@@ -11313,6 +11420,17 @@ function deviceNames(name: string, code: string): string {
                 '}',
             ].join('\n'),
             'names: entity name',
+        );
+    }
+    if (name === 'markers.ts') {
+        // the contact or tilt sensor of a window or door tells open or closed, whatever its class: "Frei" was the text
+        // of a contact with the role sensor.contact, as for a motion sensor (#22)
+        code = `import { openingSensor as fp3dOpeningSensor } from "${root}/frontend/vendor-ext/plan-names.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      const opening = ["door", "window", "opening", "garage_door"].includes(a.device_class as string);\n',
+            '      const opening = ["door", "window", "opening", "garage_door"].includes(a.device_class as string) || fp3dOpeningSensor(st.entity_id);\n',
+            'names: opening sensor text',
         );
     }
     if (name === 'components/view3d.ts') {
@@ -17308,7 +17426,9 @@ const patches: Plugin = {
         code = alertAcks(name, code);
         code = qualityFromUrl(name, code);
         code = sameHeightFloors(name, code);
+        code = wallShade(name, code);
         code = findItems(name, code);
+        code = pickEntities(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(

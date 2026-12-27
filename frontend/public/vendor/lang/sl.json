@@ -2715,5 +2715,6 @@
  "seek_none": "Nič ni bilo najdeno.",
  "seek_empty": "V načrtu še ni pohištva ali naprav.",
  "seek_more": "Še {n}, iskanje jih zoži.",
- "furn_media_shaft": "Instalacijski jašek"
+ "furn_media_shaft": "Instalacijski jašek",
+ "picture_state_pick": "Izberi podatkovno točko v ioBrokerju"
 }

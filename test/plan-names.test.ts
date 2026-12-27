@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planName, planNames, setPlanNames } from '../frontend/vendor-ext/plan-names';
+import { openingSensor, openingSensors, planName, planNames, setPlanNames } from '../frontend/vendor-ext/plan-names';
 
 test('a device named in the plan is named so everywhere; a placed device before its furniture', () => {
     const building = {
@@ -91,4 +91,32 @@ test('a name asked while the sensors of the openings are worked out does not ask
     assert.equal(planName('binary_sensor.k1'), 'Fenster');
     assert.equal(calls, 1);
     setPlanNames(null);
+});
+
+test('the sensors of every window and door, named or not, tell open or closed (#22)', () => {
+    const building = {
+        floors: [
+            {
+                openings: [
+                    { id: 'o1', contact: 'binary_sensor.terrasse', tilt: 'binary_sensor.kipp' },
+                    { id: 'o2', name: 'Küche', contact: 'none' },
+                    { id: 'o3' },
+                ],
+            },
+        ],
+        settings: { roof: { windows: [{ id: 'r1', contact2: 'binary_sensor.dach2' }] } },
+    };
+    assert.deepEqual(
+        [...openingSensors(building)].sort(),
+        ['binary_sensor.dach2', 'binary_sensor.kipp', 'binary_sensor.terrasse'],
+    );
+    // as the 3D view assigns them: by room, not only by hand
+    const links = new Map([['o3', { contact: 'binary_sensor.room' }]]);
+    assert.ok(openingSensors(building, links).has('binary_sensor.room'));
+    setPlanNames(building, () => links);
+    assert.equal(openingSensor('binary_sensor.terrasse'), true);
+    assert.equal(openingSensor('binary_sensor.room'), true);
+    assert.equal(openingSensor('binary_sensor.motion'), false);
+    setPlanNames(undefined);
+    assert.equal(openingSensor('binary_sensor.terrasse'), false);
 });

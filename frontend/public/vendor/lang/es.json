@@ -2715,5 +2715,6 @@
  "seek_none": "No se encontró nada.",
  "seek_empty": "Todavía no hay muebles ni dispositivos en el plano.",
  "seek_more": "{n} más, una búsqueda los reduce.",
- "furn_media_shaft": "Patinillo de instalaciones"
+ "furn_media_shaft": "Patinillo de instalaciones",
+ "picture_state_pick": "Elegir un punto de datos en ioBroker"
 }

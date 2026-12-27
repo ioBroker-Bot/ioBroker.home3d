@@ -2715,5 +2715,6 @@
  "seek_none": "Nada encontrado.",
  "seek_empty": "Ainda não há móveis nem dispositivos na planta.",
  "seek_more": "Mais {n}, uma pesquisa reduz a lista.",
- "furn_media_shaft": "Courete técnica"
+ "furn_media_shaft": "Courete técnica",
+ "picture_state_pick": "Escolher um ponto de dados no ioBroker"
 }

@@ -2715,5 +2715,6 @@
  "seek_none": "Nincs találat.",
  "seek_empty": "Az alaprajzon még nincs bútor vagy eszköz.",
  "seek_more": "Még {n}, a keresés szűkíti őket.",
- "furn_media_shaft": "Gépészeti akna"
+ "furn_media_shaft": "Gépészeti akna",
+ "picture_state_pick": "Adatpont kiválasztása az ioBrokerben"
 }

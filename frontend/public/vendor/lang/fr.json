@@ -2715,5 +2715,6 @@
  "seek_none": "Rien trouvé.",
  "seek_empty": "Aucun meuble ni appareil dans le plan pour l'instant.",
  "seek_more": "{n} de plus, une recherche les réduit.",
- "furn_media_shaft": "Gaine technique"
+ "furn_media_shaft": "Gaine technique",
+ "picture_state_pick": "Choisir un point de données dans ioBroker"
 }

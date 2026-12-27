@@ -2765,5 +2765,6 @@
  "seek_none": "Hiçbir şey bulunamadı.",
  "seek_empty": "Planda henüz mobilya veya cihaz yok.",
  "seek_more": "{n} tane daha, arama listeyi daraltır.",
- "furn_media_shaft": "Tesisat şaftı"
+ "furn_media_shaft": "Tesisat şaftı",
+ "picture_state_pick": "ioBroker içinde bir veri noktası seç"
 }

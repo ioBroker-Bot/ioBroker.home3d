@@ -2715,5 +2715,6 @@
  "seek_none": "Nic nie znaleziono.",
  "seek_empty": "Na planie nie ma jeszcze mebli ani urządzeń.",
  "seek_more": "Jeszcze {n}, wyszukiwanie je zawęzi.",
- "furn_media_shaft": "Szacht instalacyjny"
+ "furn_media_shaft": "Szacht instalacyjny",
+ "picture_state_pick": "Wybierz punkt danych w ioBroker"
 }
