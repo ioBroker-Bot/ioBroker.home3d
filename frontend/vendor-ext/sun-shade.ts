@@ -113,3 +113,26 @@ export function paneLight(
         );
     };
 }
+
+/**
+ * How much of a spot lies within a window that is no rectangle (a gable window's outline in its wall plane): 1 inside,
+ * 0 outside, in between along the last `soft` metres before its edge. A hard edge would show as steps in the patch on
+ * the floor, which is laid in cells.
+ */
+export function withinOutline(p: Vec2, outline: readonly Vec2[], soft = 0.1): number {
+    let inside = false;
+    let near = Infinity;
+    for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+        const a = outline[i];
+        const b = outline[j];
+        if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) {
+            inside = !inside;
+        }
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const l2 = dx * dx + dy * dy;
+        const t = l2 > 0 ? Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+        near = Math.min(near, Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t));
+    }
+    return inside ? Math.min(1, near / soft) : 0;
+}

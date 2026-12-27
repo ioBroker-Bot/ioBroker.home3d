@@ -7759,7 +7759,7 @@ function sunOnWallsMore(name: string, code: string): string {
         );
     }
     if (name === 'viewer/viewer3d.ts') {
-        code = `import { houseShade as fp3dHouseShade, paneLight as fp3dPaneLight, roofShade as fp3dRoofShade } from "${root}/frontend/vendor-ext/sun-shade.ts";\nimport type { Shade as Fp3dShade } from "${root}/frontend/vendor-ext/sun-hours.ts";\n${code}`;
+        code = `import { houseShade as fp3dHouseShade, paneLight as fp3dPaneLight, roofShade as fp3dRoofShade, withinOutline as fp3dWithinOutline } from "${root}/frontend/vendor-ext/sun-shade.ts";\nimport type { Shade as Fp3dShade } from "${root}/frontend/vendor-ext/sun-hours.ts";\n${code}`;
         code = `import { doorLeaves as fp3dDoorLeaves, roomsBeyond as fp3dRoomsBeyond, sunOnWalls as fp3dSunOnWalls, type SunPane as Fp3dSunPane, type SunWall as Fp3dSunWall } from "${file}";\n${code}`;
         for (const [before, after, label] of [
             [
@@ -7900,12 +7900,15 @@ function sunOnWallsMore(name: string, code: string): string {
                     '        // a window is one pane, a front door one per sidelight',
                     '        for (const [fp3dS0, fp3dS1] of fp3dSide ? fp3dSide.panels : [[0, info.width]]) {',
                     '          const fp3dW = fp3dS1 - fp3dS0;',
+                    '          const fp3dOutline = (info as { gable?: { outline: [number, number][] } | null }).gable?.outline ?? null;',
                     '          const fp3dOut = (s: number, y: number): [number, number, number] => [info.start[0] + info.axis[0] * s - info.toRoom[0] * (info.faceOut + 0.03), y, info.start[1] + info.axis[1] * s - info.toRoom[1] * (info.faceOut + 0.03)];',
                     '          panes.push({',
                     '            corners: [fp3dGlass(fp3dS0, sill), fp3dGlass(fp3dS1, sill), fp3dGlass(fp3dS1, top), fp3dGlass(fp3dS0, top)],',
                     '            outer: [fp3dOut(fp3dS0, sill), fp3dOut(fp3dS1, sill), fp3dOut(fp3dS1, top), fp3dOut(fp3dS0, top)],',
+                    '            fine: !!fp3dOutline,',
                     '            rooms: lit,',
-                    '            color: (u, v) => near.clone().lerp(far, v).multiplyScalar(sunEdge(u * fp3dW, fp3dW) * sunEdge(v * (top - sill), top - sill, Math.max(0.1, 0.3 * Math.tan(el)))).toArray() as [number, number, number],',
+                    '            // a gable window lets the sun in through its triangle only, not through the rectangle around it',
+                    '            color: (u, v) => near.clone().lerp(far, v).multiplyScalar((fp3dOutline ? fp3dWithinOutline([fp3dS0 + u * fp3dW, sill + v * (top - sill)], fp3dOutline) : sunEdge(u * fp3dW, fp3dW) * sunEdge(v * (top - sill), top - sill, Math.max(0.1, 0.3 * Math.tan(el))))).toArray() as [number, number, number],',
                     '          });',
                     '        }',
                     '        // the floor is laid with the walls below: cells along the walls, no steps at them',
@@ -7924,7 +7927,8 @@ function sunOnWallsMore(name: string, code: string): string {
                     '      const el = sun.elevation * DEG;',
                     '      const az = north + sun.azimuth * DEG;',
                     '      // the house itself in the way: under the eaves or behind another part of the house a pane gets less sun, or none',
-                    '      const fp3dShade = this.lowQuality ? null : this.fp3dHouseShadeNow();',
+                    '      // (costly, so with the switch "sunlight on walls and doors" and not on the tablet level; it stays while an opening moves)',
+                    '      const fp3dShade = this.lowQuality || !(this.building?.settings.sun_walls ?? !this.building?.settings.north_entity) ? null : this.fp3dHouseShadeNow();',
                     '      if (fp3dShade) {',
                     '        const d: [number, number, number] = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];',
                     '        const up = fv.floor.elevation;',
@@ -7934,6 +7938,7 @@ function sunOnWallsMore(name: string, code: string): string {
                     '          const m = fp3dPaneLight(p.outer.map((q) => [q[0], q[1] + up, q[2]]) as Fp3dSunPane["corners"], d, p.roof ? fp3dRoofShade(fp3dShade) : fp3dShade);',
                     '          if (m === false) panes.splice(i, 1);',
                     '          else if (m !== true) {',
+                    '            p.fine = true;',
                     '            const whole = p.color;',
                     '            p.color = (u, v) => {',
                     '              const k = m(u, v);',

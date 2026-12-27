@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Face } from '../frontend/vendor-ext/sun-hours';
-import { houseShade, paneLight, roofShade, type V3, type Vec2 } from '../frontend/vendor-ext/sun-shade';
+import { houseShade, paneLight, roofShade, withinOutline, type V3, type Vec2 } from '../frontend/vendor-ext/sun-shade';
 
 const D = Math.PI / 180;
 /** Towards a sun in the south (-z) at this height. */
@@ -76,4 +76,17 @@ test('the rooms under the roof are no bodies of their own: the roof over them is
         [0, 4],
     ];
     assert.equal(houseShade([{ elevation: 0, height: 2.5, rooms: [{ points: room }], walls: [] }], []).prisms.length, 0);
+});
+
+test('a gable window lets the sun in through its triangle only, soft at its edge', () => {
+    const triangle: Vec2[] = [
+        [0, 0.5],
+        [1.7, 0.5],
+        [1.7, 1.9],
+    ];
+    assert.equal(withinOutline([1.4, 0.9], triangle), 1);
+    assert.equal(withinOutline([0.3, 1.5], triangle), 0);
+    assert.equal(withinOutline([2, 1], triangle), 0);
+    const edge = withinOutline([1.66, 1], triangle);
+    assert.ok(edge > 0 && edge < 1);
 });
