@@ -10,6 +10,9 @@ import {
     houseBranch,
     houseKey,
     houseKeyParts,
+    isRadiator,
+    floorLevel,
+    riserPoint,
     houseRiser,
     houseTrunk,
     mediaShaft,
@@ -281,13 +284,29 @@ test('a riser shaft takes the riser: the trunk runs from the station to it, upst
     assert.deepEqual(SHAFT_MEDIA, ['heat', 'power', 'water', 'data']);
     assert.equal(riserOf(undefined), null);
     assert.equal(riserKey('s'), 'heat:s:riser');
-    // the trunk: from the station's foot down to the floor and over to the shaft, side by side, a laid way in the middle
+    // the trunk: from the station along the floor to the shaft, side by side, a laid way in the middle
     const t = houseTrunk([3.6, 5.6], [1.9, 0.5]);
-    assert.equal(t.flow.length, 3);
-    assert.ok(t.flow[0][1] > 0 && t.flow[1][1] === HOUSE_Y && t.flow[2][1] === HOUSE_Y);
-    assert.ok(Math.abs(t.flow[2][0] - 1.9) < 0.07 && Math.abs(t.flow[2][2] - 0.5) < 0.07);
-    assert.ok(Math.hypot(t.back[0][0] - t.flow[2][0], t.back[0][2] - t.flow[2][2]) > 0.05);
-    assert.equal(houseTrunk([3.6, 5.6], [1.9, 0.5], [[3.6, 0.5]]).flow.length, 4);
+    assert.equal(t.flow.length, 2);
+    assert.ok(t.flow[0][1] === HOUSE_Y && t.flow[1][1] === HOUSE_Y);
+    assert.ok(Math.abs(t.flow[1][0] - 1.9) < 0.07 && Math.abs(t.flow[1][2] - 0.5) < 0.07);
+    assert.ok(Math.hypot(t.back[0][0] - t.flow[1][0], t.back[0][2] - t.flow[1][2]) > 0.05);
+    assert.equal(houseTrunk([3.6, 5.6], [1.9, 0.5], [[3.6, 0.5]]).flow.length, 3);
+    // a radiator from a pack counts as one; where the riser stands on a floor is worked out in one place for both views
+    assert.ok(isRadiator('radiator') && isRadiator('pack:home3d.bath:towel_radiator') && isRadiator('pack:home3d.utility:radiator_tall'));
+    assert.ok(!isRadiator('heat_transfer') && !isRadiator('pack:home3d.bath:towel_rail'));
+    const floors = [
+        { id: 'eg', elevation: 0, furniture: [{ type: 'media_shaft', x: 1.9, z: 0.5 }] },
+        { id: 'og', elevation: 2.8, furniture: [] },
+        { id: 'dg', elevation: 5.6, furniture: [{ type: 'media_shaft', x: 2.5, z: 1 }] },
+        { id: 'anbau', elevation: 0, furniture: [] },
+    ];
+    assert.equal(floorLevel(floors, floors[1]), 2.8);
+    assert.equal(floorLevel([{ id: 'a', furniture: [] }, { id: 'b', furniture: [] }], { id: 'b', furniture: [] } as never), -1);
+    assert.deepEqual(riserPoint(floors, 'eg', [3.6, 5.6], floors[0]), [1.9, 0.5], 'the station floor: its shaft');
+    assert.deepEqual(riserPoint(floors, 'eg', [3.6, 5.6], floors[1]), [1.9, 0.5], 'no shaft of its own: the nearest one below');
+    assert.deepEqual(riserPoint(floors, 'eg', [3.6, 5.6], floors[2]), [2.5, 1], 'its own shaft');
+    assert.deepEqual(riserPoint(floors, 'eg', [3.6, 5.6], floors[3]), [3.6, 5.6], 'a floor at the same height: the station itself');
+    assert.deepEqual(riserPoint([{ id: 'eg', furniture: [] }, { id: 'og', furniture: [] }], 'eg', [3.6, 5.6], { id: 'og', furniture: [] }), [3.6, 5.6]);
     // the shaft is drawn as a clear duct - a plinth, four slim posts and a rim, so that it can be tapped in 3D; the
     // heating's pipes are the scene's riser, so the piece itself draws none of them
     const cyls: number[][] = [];

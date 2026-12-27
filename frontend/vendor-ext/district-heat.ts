@@ -679,7 +679,7 @@ export function houseRiser(
     // slab) - drawn on its own, so that it can rest while the floor's own radiators are fed
     const way: Vec3[] = onStationFloor
         ? [
-              [x, up ? 0.05 : HOUSE_Y, z],
+              [x, HOUSE_Y, z],
               [x, up ? floorHeight : -RISER_SLAB, z],
           ]
         : through
@@ -729,8 +729,9 @@ export function riserKey(stationId: string): string {
 }
 
 /**
- * The trunk on the station's floor when the riser shaft stands elsewhere: from the station's foot along the floor
- * to the shaft, a way laid by hand replacing the middle; the flow towards the shaft, the return back, side by side.
+ * The trunk on the station's floor when the riser shaft stands elsewhere: from the station along the floor to the
+ * shaft, at the height the branches run at, a way laid by hand replacing the middle; the flow towards the shaft, the
+ * return back, side by side.
  */
 export function houseTrunk(
     station: [number, number],
@@ -739,7 +740,6 @@ export function houseTrunk(
 ): { flow: Vec3[]; back: Vec3[] } {
     const y = HOUSE_Y;
     const way: Vec3[] = [
-        [station[0], 0.05, station[1]],
         [station[0], y, station[1]],
         ...(laid ?? []).map((q): Vec3 => [q[0], y, q[1]]),
         [riser[0], y, riser[1]],
@@ -798,4 +798,54 @@ export function mediaShaft(
     for (const [x, z, r, col] of runs) {
         b.cyl(x, z, r, 0.03, top, col, col, 12, e.faint);
     }
+}
+
+/** A radiator as the pipes see it: the built-in one, or a pack's piece that is one (a towel radiator, a tall design radiator). */
+export function isRadiator(type: string): boolean {
+    return type === 'radiator' || /^pack:[^:]+:[a-z0-9_]*radiator[a-z0-9_]*$/i.test(type);
+}
+
+/** A floor as the riser needs it: where it lies and what stands on it. */
+export interface RiserFloor {
+    id: string;
+    elevation?: number;
+    furniture: { type: string; x?: number; z?: number; shaft_media?: string[] | null }[];
+}
+
+/** Where a floor lies: by its elevation, else by its place in the list. */
+export function floorLevel(floors: readonly RiserFloor[], fl: RiserFloor): number {
+    return typeof fl.elevation === 'number' ? fl.elevation : floors.indexOf(fl);
+}
+
+/**
+ * Where the riser stands on a floor: the floor's own shaft that carries the heating; else the nearest shaft between it
+ * and the station's floor (that floor's shaft included); else where the station stands. A floor at the same height as
+ * the station's has no riser: its pipes come from the station itself.
+ */
+export function riserPoint(
+    floors: readonly RiserFloor[],
+    stationFloorId: string,
+    station: [number, number],
+    fl: RiserFloor,
+): [number, number] {
+    const own = riserOf(fl.furniture);
+    if (own) {
+        return own;
+    }
+    const sf = floors.find(x => x.id === stationFloorId);
+    if (!sf || fl.id === stationFloorId) {
+        return (sf && riserOf(sf.furniture)) ?? station;
+    }
+    const lv = (x: RiserFloor): number => floorLevel(floors, x);
+    const up = lv(fl) > lv(sf);
+    const between = floors
+        .filter(x => x.id !== fl.id && (up ? lv(x) < lv(fl) && lv(x) >= lv(sf) : lv(x) > lv(fl) && lv(x) <= lv(sf)))
+        .sort((a, b) => (up ? lv(b) - lv(a) : lv(a) - lv(b)));
+    for (const x of between) {
+        const r = riserOf(x.furniture);
+        if (r) {
+            return r;
+        }
+    }
+    return station;
 }

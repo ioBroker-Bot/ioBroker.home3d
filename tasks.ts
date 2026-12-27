@@ -9752,13 +9752,6 @@ function districtHeating(name: string, code: string): string {
             '        full: m.full ?? (!m.popup || !!m.active),\n',
             'district: marker in its room (after the notes)',
         );
-        // the heating's lines come in the cables' look and go with the energy switch, as the cables do
-        code = replaceRequired(
-            code,
-            '    const lines = this.scene.filter((p): p is Extract<ScenePiece, { kind: "line" }> => p.kind === "line");',
-            '    const lines = this.scene.filter((p): p is Extract<ScenePiece, { kind: "line" }> => p.kind === "line" && (p.look !== "flow" || !!(this.flows ?? this._flows)));',
-            'district: lines follow the energy switch',
-        );
         code = replaceRequired(
             code,
             '    if (!m) return;\n    if (m.popup) {',
@@ -9878,14 +9871,15 @@ function districtRoutes(name: string, code: string): string {
         );
     }
     if (name === 'components/editor.ts') {
-        code = `import { districtKey as fp3dDistrictKey, districtRuns as fp3dDistrictRuns, houseBox as fp3dHouseBox, houseKey as fp3dHouseKey, houseKeyParts as fp3dHouseKeyParts, nearestShaft as fp3dNearestShaft, riserKey as fp3dRiserKey, riserOf as fp3dRiserOf } from "${
+        code = `import { districtKey as fp3dDistrictKey, districtRuns as fp3dDistrictRuns, houseBox as fp3dHouseBox, houseKey as fp3dHouseKey, houseKeyParts as fp3dHouseKeyParts, nearestShaft as fp3dNearestShaft, riserKey as fp3dRiserKey, riserOf as fp3dRiserOf, riserPoint as fp3dRiserPoint, floorLevel as fp3dFloorLevel, isRadiator as fp3dIsRadiator } from "${
             mod
         }";\n${code}`;
         code = replaceRequired(
             code,
             '    this.cableCache = { doc: b, segs };\n    return segs;',
             [
-                '    // the pipes of every district heating station, so the cable tool can lay them as well',
+                '    // the pipes of every district heating station, so the cable tool can lay them as well; the pipes in the house belong to the first station',
+                '    let houseDone = false;',
                 '    for (const floor of b.floors) {',
                 '      const box = fp3dHouseBox(floor.rooms);',
                 '      if (!box) continue;',
@@ -9902,17 +9896,12 @@ function districtRoutes(name: string, code: string): string {
                 '            segs.push({ floorId: floor.id, a: [way[i - 1][0], 0, way[i - 1][2]], b: [way[i][0], 0, way[i][2]], dist: 0, power: 0, kind: "grid", key });',
                 '          }',
                 '        }',
-                '        // where the pipes go up: a riser shaft on the station floor, else the station; another floor its own shaft, else the nearest one between it and the station',
+                '        if (houseDone) continue;',
+                '        houseDone = true;',
+                '        // where the pipes go up: the shaft of the station floor, else the station; another floor its own shaft, else the nearest one between it and the station (riserPoint, shared with the 3D view)',
                 '        const shaft = fp3dRiserOf(floor.furniture);',
-                '        const lvl = (x) => (typeof x.elevation === "number" ? x.elevation : b.floors.indexOf(x));',
-                '        const shaftOf = (fl) => (fl.id === floor.id ? shaft : fp3dRiserOf(fl.furniture));',
-                '        const riserAt = (fl) => {',
-                '          const own = shaftOf(fl);',
-                '          if (own) return own;',
-                '          const up = lvl(fl) > lvl(floor);',
-                '          const between = b.floors.filter((x) => x.id !== fl.id && (up ? lvl(x) < lvl(fl) && lvl(x) >= lvl(floor) : lvl(x) > lvl(fl) && lvl(x) <= lvl(floor))).sort((p, q) => (up ? lvl(q) - lvl(p) : lvl(p) - lvl(q)));',
-                '          return between.map(shaftOf).find((r) => r) ?? [f.x, f.z];',
-                '        };',
+                '        const same = (fl) => fl.id !== floor.id && fp3dFloorLevel(b.floors, fl) === fp3dFloorLevel(b.floors, floor);',
+                '        const riserAt = (fl) => fp3dRiserPoint(b.floors, floor.id, [f.x, f.z], fl);',
                 '        if (shaft) {',
                 '          // the trunk from the station to its shaft, laid by hand like a cable',
                 '          const key = fp3dRiserKey(f.id);',
@@ -9925,10 +9914,10 @@ function districtRoutes(name: string, code: string): string {
                 '        // and the branch to every radiator of the house: from the riser of its floor to the radiator',
                 '        for (const fl of b.floors) {',
                 '          for (const r of fl.furniture) {',
-                '            if (r.type !== "radiator") continue;',
+                '            if (!fp3dIsRadiator(r.type)) continue;',
                 '            const key = fp3dHouseKey(f.id, r.id);',
                 '            const hand = (b.settings.roof.cables ?? []).find((c) => c.id === key && c.floor_id === fl.id);',
-                '            const pts = [fl.id === floor.id ? [f.x, f.z] : riserAt(fl), ...(hand && hand.points.length ? hand.points : []), [r.x, r.z]] as [number, number][];',
+                '            const pts = [fl.id === floor.id || same(fl) ? [f.x, f.z] : riserAt(fl), ...(hand && hand.points.length ? hand.points : []), [r.x, r.z]] as [number, number][];',
                 '            for (let i = 1; i < pts.length; i++) {',
                 '              segs.push({ floorId: fl.id, a: [pts[i - 1][0], 0, pts[i - 1][1]], b: [pts[i][0], 0, pts[i][1]], dist: 0, power: 0, kind: "grid", key });',
                 '            }',
@@ -9961,6 +9950,22 @@ function districtRoutes(name: string, code: string): string {
                 '    if (key === "grid") return ',
             ].join('\n'),
             'district: pipe names',
+        );
+        // a heating line belongs to its radiator's floor (the station's lines to the station's): the plan goes there
+        // when it is chosen, so that a way laid now lands on the floor the 3D view reads it from
+        code = replaceRequired(
+            code,
+            '                if (this._cableId && laid && this._doc.floors.some((f) => f.id === laid.floor_id)) this._floorId = laid.floor_id;',
+            [
+                '                if (this._cableId && laid && this._doc.floors.some((f) => f.id === laid.floor_id)) this._floorId = laid.floor_id;',
+                '                else if (this._cableId && key.startsWith("heat:")) {',
+                '                  const branch = fp3dHouseKeyParts(key);',
+                '                  const owner = branch ? branch.radiator : key.split(":")[1];',
+                '                  const fl = this._doc.floors.find((x) => x.furniture.some((m) => m.id === owner));',
+                '                  if (fl) this._floorId = fl.id;',
+                '                }',
+            ].join('\n'),
+            'district: a chosen line takes the plan to its floor',
         );
         code = replaceRequired(
             code,

@@ -31,8 +31,11 @@ import {
     houseKey,
     houseRiser,
     houseTrunk,
+    floorLevel,
+    isRadiator,
     riserKey,
     riserOf,
+    riserPoint,
     SHAFT_MEDIA,
     shaftMedia,
     DISTRICT_DEPTH,
@@ -2366,8 +2369,7 @@ export function deviceFields(host: DeviceHost, item: DeviceItem): unknown[] {
  * What a transfer station adds to the scene: the badge over it with the heat it takes right now (a tap opens its
  * card, like the badges of the house's own devices), and its connection to the street — two pipes in the ground,
  * the flow red towards the house and the return blue away from it, the light running with the flow rate the meter
- * reports. The lines take the look of the energy cables (comets), not the "pipe" look: its light is too faint to
- * read the direction. The pipes need a floor whose rooms the plan knows; the badge does not.
+ * reports. The pipes need a floor whose rooms the plan knows; the badge does not.
  */
 export function districtScene(host: DeviceHost): unknown[] {
     const out: unknown[] = [];
@@ -2380,6 +2382,8 @@ export function districtScene(host: DeviceHost): unknown[] {
         ((hex >> 8) & 255) / 255,
         (hex & 255) / 255,
     ];
+    // the pipes in the house belong to the first station of the house; a second one draws no riser of its own
+    let firstStation = true;
     for (const floor of host.building()?.floors ?? []) {
         const box = houseBox(floor.rooms);
         for (const f of floor.furniture) {
@@ -2449,159 +2453,117 @@ export function districtScene(host: DeviceHost): unknown[] {
                     ? [run[0], ...mid, run[last - 1], run[last]]
                     : [run[0], run[1], ...mid, run[last]];
             };
-            // the pipes in the house: a riser where the station stands, through every floor, and from it one branch
-            // to each radiator along the floor and up to its foot; shown while that floor is open, and laid by hand
-            // per radiator in the energy tool
-            const floors = host.building()?.floors ?? [];
-            // where a floor lies: by its elevation, else by its place in the list
-            const level = (fl: FloorLike): number =>
-                typeof fl.elevation === 'number' ? fl.elevation : floors.indexOf(fl);
-            const served = new Set<string>();
-            // the floors with a radiator that heats (or cannot tell): only towards them the riser and the trunk flow
-            const hot = new Set<string>();
-            // where the pipes go up: a riser shaft on the station's floor, else straight up from the station; on
-            // another floor they come up at its own shaft, else over the nearest shaft between it and the station
-            const shaft = riserOf(floor.furniture);
-            const shaftOf = (fl: FloorLike): [number, number] | null =>
-                fl.id === floor.id ? shaft : riserOf(fl.furniture);
-            const riserAt = (fl: FloorLike): [number, number] => {
-                const own = shaftOf(fl);
-                if (own) {
-                    return own;
-                }
-                const up = level(fl) > level(floor);
-                const between = floors
-                    .filter(
-                        x =>
-                            x.id !== fl.id &&
-                            (up
-                                ? level(x) < level(fl) && level(x) >= level(floor)
-                                : level(x) > level(fl) && level(x) <= level(floor)),
-                    )
-                    .sort((a, b) => (up ? level(b) - level(a) : level(a) - level(b)));
-                return between.map(shaftOf).find((r): r is [number, number] => r !== null) ?? [f.x!, f.z!];
-            };
-            for (const fl of floors) {
-                for (const r of fl.furniture) {
-                    if (r.type !== 'radiator' || typeof r.x !== 'number' || typeof r.z !== 'number') {
-                        continue;
-                    }
-                    served.add(fl.id);
-                    // a radiator that does not heat: its branch stands, but nothing runs in it
-                    const heats = radiatorHeats(host.hass(), r) !== false;
-                    if (heats) {
-                        hot.add(fl.id);
-                    }
-                    const laid = cables.find(c => c.id === houseKey(f.id, r.id) && c.floor_id === fl.id);
-                    const branch = houseBranch(
-                        fl.id === floor.id ? [f.x, f.z] : riserAt(fl),
-                        { x: r.x, z: r.z, mount_y: r.mount_y },
-                        laid?.points,
-                    );
-                    for (const [side, points] of [
-                        ['flow', branch.flow],
-                        ['return', branch.back],
-                    ] as const) {
-                        out.push({
-                            kind: 'line',
-                            floorId: fl.id,
-                            points,
-                            colors: [rgb(side === 'flow' ? c.flow : c.back)],
-                            flow: heats ? flow : 0,
-                            width: 1.5,
-                            look: 'flow',
-                            views: 'floor',
-                        });
-                    }
-                }
-            }
-            // whether anything flows in a riser piece: a heating radiator on that floor or beyond it, in its direction
-            const hotBeyond = (fl: FloorLike, up: boolean): boolean =>
-                [...hot].some(id => {
-                    const other = floors.find(x => x.id === id)!;
-                    return up ? level(other) >= level(fl) : level(other) <= level(fl);
-                });
-            // the riser: on the station's floor up to the ceiling (down into the slab) towards every other floor with
-            // radiators, on those floors out of the slab (down from the ceiling) - each floor its own piece
-            const pieces: { fl: FloorLike; onStation: boolean; up: boolean; through?: boolean }[] = [];
-            // the riser reaches every floor with a radiator - and every floor with a shaft that carries the heating:
-            // a shaft set by hand shows its pipes, even before a radiator hangs there (nothing flows in them then)
-            const reach = new Set(served);
-            for (const fl of floors) {
-                if (fl.id !== floor.id && riserOf(fl.furniture)) {
-                    reach.add(fl.id);
-                }
-            }
-            const above = [...reach].some(id => level(floors.find(x => x.id === id)!) > level(floor));
-            const below = [...reach].some(id => level(floors.find(x => x.id === id)!) < level(floor));
-            if (above || shaft) {
-                pieces.push({ fl: floor, onStation: true, up: true });
-            }
-            if (below) {
-                pieces.push({ fl: floor, onStation: true, up: false });
-            }
-            for (const fl of floors) {
-                if (fl.id === floor.id) {
-                    continue;
-                }
-                // a floor beyond this one served as well: the riser runs through, up to the ceiling (or the slab)
-                const up = level(fl) > level(floor);
-                const through = [...reach].some(id => {
-                    const other = floors.find(x => x.id === id)!;
-                    return up ? level(other) > level(fl) : level(other) < level(fl);
-                });
-                // the piece that comes up to the branches, and - when the riser goes on - the one past them
-                if (reach.has(fl.id) || through) {
-                    pieces.push({ fl, onStation: false, up, through: false });
-                }
-                if (through) {
-                    pieces.push({ fl, onStation: false, up, through: true });
-                }
-            }
-            // the trunk from the station to its riser shaft, when the shaft stands elsewhere on the floor
-            if (shaft) {
-                const laid = cables.find(c => c.id === riserKey(f.id) && c.floor_id === floor.id);
-                const trunk = houseTrunk([f.x, f.z], shaft, laid?.points);
-                for (const [side, points] of [
-                    ['flow', trunk.flow],
-                    ['return', trunk.back],
-                ] as const) {
+            // the pipes in the house: a riser where the station stands (or at a service shaft), through every floor,
+            // and from it one branch to each radiator along the floor and up to its foot; shown while that floor is
+            // open, laid by hand per radiator in the energy tool. A floor at the same height as the station's hangs
+            // on the station itself.
+            if (firstStation) {
+                firstStation = false;
+                const floors = host.building()?.floors ?? [];
+                const station: [number, number] = [f.x, f.z];
+                const level = (fl: FloorLike): number => floorLevel(floors, fl);
+                const same = (fl: FloorLike): boolean => fl.id !== floor.id && level(fl) === level(floor);
+                const riserAt = (fl: FloorLike): [number, number] => riserPoint(floors, floor.id, station, fl);
+                const shaft = riserOf(floor.furniture);
+                // the floors with a radiator, and those with one that heats (or cannot tell): only towards the latter
+                // the riser and the trunk flow
+                const served = new Set<string>();
+                const hot = new Set<string>();
+                const line = (fl: FloorLike, points: Vec3[], side: 'flow' | 'return', runs: boolean): void => {
                     out.push({
                         kind: 'line',
-                        floorId: floor.id,
-                        points,
-                        colors: [rgb(side === 'flow' ? c.flow : c.back)],
-                        flow: [...hot].some(id => id !== floor.id) ? flow : 0,
-                        width: 1.5,
-                        look: 'flow',
-                        views: 'floor',
-                    });
-                }
-            }
-            for (const p of pieces) {
-                const r = houseRiser(riserAt(p.fl), p.onStation, p.up, p.fl.height ?? 2.6, p.through);
-                // the piece up to a floor's branches runs when that floor or one beyond it heats; the piece past them,
-                // and the station floor's, only when a floor beyond heats
-                const beyond = (fl: FloorLike): boolean =>
-                    [...hot].some(id => {
-                        const l = level(floors.find(x => x.id === id)!);
-                        return p.up ? l > level(fl) : l < level(fl);
-                    });
-                const runs = p.onStation || p.through ? beyond(p.fl) : hotBeyond(p.fl, p.up);
-                for (const [side, points] of [
-                    ['flow', r.flow],
-                    ['return', r.back],
-                ] as const) {
-                    out.push({
-                        kind: 'line',
-                        floorId: p.fl.id,
+                        floorId: fl.id,
                         points,
                         colors: [rgb(side === 'flow' ? c.flow : c.back)],
                         flow: runs ? flow : 0,
                         width: 1.5,
-                        look: 'flow',
+                        look: 'pipe',
                         views: 'floor',
                     });
+                };
+                for (const fl of floors) {
+                    for (const r of fl.furniture) {
+                        if (!isRadiator(r.type) || typeof r.x !== 'number' || typeof r.z !== 'number') {
+                            continue;
+                        }
+                        served.add(fl.id);
+                        // a radiator that does not heat: its branch stands, but nothing runs in it
+                        const heats = radiatorHeats(host.hass(), r) !== false;
+                        if (heats) {
+                            hot.add(fl.id);
+                        }
+                        const laid = cables.find(c => c.id === houseKey(f.id, r.id) && c.floor_id === fl.id);
+                        const from = fl.id === floor.id || same(fl) ? station : riserAt(fl);
+                        const branch = houseBranch(from, { x: r.x, z: r.z, mount_y: r.mount_y }, laid?.points);
+                        line(fl, branch.flow, 'flow', heats);
+                        line(fl, branch.back, 'return', heats);
+                    }
+                }
+                // the riser reaches every floor above or below with a radiator, and every floor with a shaft that
+                // carries the heating: a shaft set by hand shows its pipes before a radiator hangs there
+                const reach = new Set<string>();
+                for (const fl of floors) {
+                    if (fl.id !== floor.id && !same(fl) && (served.has(fl.id) || riserOf(fl.furniture))) {
+                        reach.add(fl.id);
+                    }
+                }
+                const at = (id: string): FloorLike => floors.find(x => x.id === id)!;
+                const above = [...reach].some(id => level(at(id)) > level(floor));
+                const below = [...reach].some(id => level(at(id)) < level(floor));
+                // whether anything flows towards a floor: a heating radiator there or beyond it, in that direction
+                const hotFrom = (fl: FloorLike, up: boolean, strict: boolean): boolean =>
+                    [...hot].some(id => {
+                        const l = level(at(id));
+                        return up ? (strict ? l > level(fl) : l >= level(fl)) : strict ? l < level(fl) : l <= level(fl);
+                    });
+                // the trunk from the station to its riser shaft, when the shaft stands elsewhere on the floor
+                if (shaft) {
+                    const laid = cables.find(c => c.id === riserKey(f.id) && c.floor_id === floor.id);
+                    const trunk = houseTrunk(station, shaft, laid?.points);
+                    const runs = hotFrom(floor, true, true) || hotFrom(floor, false, true);
+                    line(floor, trunk.flow, 'flow', runs);
+                    line(floor, trunk.back, 'return', runs);
+                }
+                // the riser: on the station's floor up to the ceiling (down into the slab) towards the floors it
+                // reaches, on those floors out of the slab (down from the ceiling) up to the branches - and, where it
+                // goes on past them, a second piece to the ceiling, so that it can rest while the floor is still fed
+                const pieces: { fl: FloorLike; onStation: boolean; up: boolean; through: boolean; runs: boolean }[] =
+                    [];
+                if (above || shaft) {
+                    pieces.push({
+                        fl: floor,
+                        onStation: true,
+                        up: true,
+                        through: false,
+                        runs: hotFrom(floor, true, true),
+                    });
+                }
+                if (below) {
+                    pieces.push({
+                        fl: floor,
+                        onStation: true,
+                        up: false,
+                        through: false,
+                        runs: hotFrom(floor, false, true),
+                    });
+                }
+                for (const fl of floors) {
+                    if (fl.id === floor.id || same(fl)) {
+                        continue;
+                    }
+                    const up = level(fl) > level(floor);
+                    const through = [...reach].some(id => (up ? level(at(id)) > level(fl) : level(at(id)) < level(fl)));
+                    if (reach.has(fl.id) || through) {
+                        pieces.push({ fl, onStation: false, up, through: false, runs: hotFrom(fl, up, false) });
+                    }
+                    if (through) {
+                        pieces.push({ fl, onStation: false, up, through: true, runs: hotFrom(fl, up, true) });
+                    }
+                }
+                for (const p of pieces) {
+                    const r = houseRiser(riserAt(p.fl), p.onStation, p.up, p.fl.height ?? 2.6, p.through);
+                    line(p.fl, r.flow, 'flow', p.runs);
+                    line(p.fl, r.back, 'return', p.runs);
                 }
             }
             out.push(
@@ -2612,7 +2574,7 @@ export function districtScene(host: DeviceHost): unknown[] {
                     colors: [rgb(c.flow)],
                     flow,
                     width: 2,
-                    look: 'flow',
+                    look: 'pipe',
                 },
                 {
                     kind: 'line',
@@ -2621,7 +2583,7 @@ export function districtScene(host: DeviceHost): unknown[] {
                     colors: [rgb(c.back)],
                     flow,
                     width: 2,
-                    look: 'flow',
+                    look: 'pipe',
                 },
             );
         }

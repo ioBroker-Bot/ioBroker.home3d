@@ -779,11 +779,11 @@ test('district heating station: a riser shaft moves the riser, the trunk runs fr
     // the attic has no shaft of its own: the pipes come up over the lower shaft
     assert.ok(near(house[4].points[0], 2.5, 1.0));
     // the trunk runs from the station to the ground floor's shaft, just over the floor
-    const trunk = house.filter(l => l.floorId === 'eg' && l.points.length === 3 && near(l.points[0], 3.6, 5.6) && near(l.points[2], 1.9, 0.5));
+    const trunk = house.filter(l => l.floorId === 'eg' && l.points.length === 2 && near(l.points[0], 3.6, 5.6) && near(l.points[1], 1.9, 0.5));
     assert.equal(trunk.length, 1);
-    assert.equal(trunk[0].points[1][1], trunk[0].points[2][1]);
+    assert.equal(trunk[0].points[0][1], trunk[0].points[1][1]);
     // the riser's pieces stand at the shafts, the ground floor's up to the ceiling
-    const risers = house.filter(l => l.points.length === 2);
+    const risers = house.filter(l => l.points.length === 2 && l.points[0][0] === l.points[1][0] && l.points[0][2] === l.points[1][2]);
     assert.equal(risers.length, 8);
     assert.ok(risers.filter(l => l.floorId === 'eg').every(l => near(l.points[0], 1.9, 0.5) && Math.max(l.points[0][1], l.points[1][1]) === 2.6));
     assert.ok(risers.filter(l => l.floorId === 'og').every(l => near(l.points[0], 2.5, 1.0)));
@@ -798,7 +798,7 @@ test('district heating station: a riser shaft moves the riser, the trunk runs fr
         { id: 'dg', rooms, furniture: [radDg] },
     ]);
     assert.equal(through.filter(l => l.floorId === 'og').length, 4);
-    assert.ok(through.filter(l => l.floorId === 'og').every(l => l.points.length === 2));
+    assert.ok(through.filter(l => l.floorId === 'og').every(l => l.points.length === 2 && l.points[0][0] === l.points[1][0] && l.points[0][2] === l.points[1][2]));
     assert.equal(through.filter(l => l.floorId === 'og' && Math.max(l.points[0][1], l.points[1][1]) === 2.6).length, 2);
     // the trunk laid by hand: its points in the middle, only on the station's floor
     const laid = lines(
@@ -808,14 +808,14 @@ test('district heating station: a riser shaft moves the riser, the trunk runs fr
         ],
         [{ id: 'heat:s:riser', floor_id: 'eg', points: [[3.6, 0.5]] }],
     );
-    assert.ok(laid.some(l => l.points.length === 4 && near(l.points[2], 3.6, 0.5)));
+    assert.ok(laid.some(l => l.points.length === 3 && near(l.points[1], 3.6, 0.5)));
     // without a shaft nothing changes: no trunk, the riser where the station stands
     const plain = lines([
         { id: 'eg', rooms, furniture: [station, radEg] },
         { id: 'og', rooms, furniture: [radOg] },
     ]);
     assert.equal(plain.length, 8);
-    assert.ok(plain.filter(l => l.points.length === 2).every(l => near(l.points[0], 3.6, 5.6)));
+    assert.ok(plain.filter(l => l.points.length === 2 && l.points[0][0] === l.points[1][0] && l.points[0][2] === l.points[1][2]).every(l => near(l.points[0], 3.6, 5.6)));
 });
 
 test('a service shaft: its media as checks in the editor, the heating the default, the plan keeps the rest', () => {
@@ -867,7 +867,7 @@ test('a service shaft: its media as checks in the editor, the heating the defaul
             language: () => 'de',
             look: () => 'light',
         }) as { kind: string; points: [number, number, number][]; views?: string }[]).filter(p => p.kind === 'line' && p.views === 'floor');
-    const risersOf = (media: string[]) => scene(media).filter(l => l.points.length === 2);
+    const risersOf = (media: string[]) => scene(media).filter(l => l.points.length === 2 && l.points[0][0] === l.points[1][0] && l.points[0][2] === l.points[1][2]);
     assert.ok(risersOf(['power']).every(l => Math.abs(l.points[0][0] - 3.6) < 0.07));
     assert.ok(risersOf(['power', 'heat']).every(l => Math.abs(l.points[0][0] - 1.9) < 0.07));
 });
@@ -914,7 +914,7 @@ test('the pipes to a radiator that does not heat rest; the riser runs only towar
     assert.ok(branches.filter(l => l.floorId === 'eg').every(l => l.flow === 0), 'nothing runs to A and D');
     assert.ok(branches.filter(l => l.floorId !== 'eg').every(l => l.flow > 0), 'B and C are fed');
     // the riser runs on every floor: upstairs someone heats
-    const risers = house.filter(l => l.points.length === 2);
+    const risers = house.filter(l => l.points.length === 2 && l.points[0][0] === l.points[1][0] && l.points[0][2] === l.points[1][2]);
     assert.ok(risers.every(l => l.flow > 0));
     // the attic's radiator off: the first floor's piece up to its branches still runs (B heats), the one past them rests
     const atticOffFloors = [
@@ -922,7 +922,7 @@ test('the pipes to a radiator that does not heat rest; the riser runs only towar
         { id: 'og', rooms, furniture: [radB] },
         { id: 'dg', rooms, furniture: [{ ...radC, entity: 'climate.d' }] },
     ];
-    const atticOff = lines(atticOffFloors).filter(l => l.points.length === 2 && l.floorId === 'og');
+    const atticOff = lines(atticOffFloors).filter(l => l.points.length === 2 && l.points[0][0] === l.points[1][0] && l.points[0][2] === l.points[1][2] && l.floorId === 'og');
     assert.equal(atticOff.length, 4);
     assert.ok(atticOff.filter(l => Math.max(l.points[0][1], l.points[1][1]) < 0.1).every(l => l.flow > 0));
     assert.ok(atticOff.filter(l => Math.max(l.points[0][1], l.points[1][1]) > 1).every(l => l.flow === 0));
@@ -963,4 +963,37 @@ test('a service shaft shows its pipes before a radiator hangs upstairs: trunk an
     assert.equal(alone.length, 4);
     // a shaft without the heating draws nothing of this
     assert.equal(lines([{ id: 'eg', rooms, furniture: [station, { id: 'k1', type: 'media_shaft', x: 1.9, z: 0.5, shaft_media: ['power'] }] }]).length, 0);
+});
+
+test('a floor at the same height hangs on the station, a pack radiator gets a branch, a second station no riser', () => {
+    const states: Record<string, St> = {};
+    const station: DeviceItem = { id: 's', type: 'heat_transfer', x: 3.6, z: 5.6 };
+    const second: DeviceItem = { id: 's2', type: 'heat_transfer', x: 8, z: 1 };
+    const rooms = [{ id: 'r', points: [[0, 0], [10, 0], [10, 6], [0, 6]] as [number, number][] }];
+    type Line = { kind: string; floorId: string; points: [number, number, number][]; views?: string; look?: string };
+    const lines = (floors: unknown[]): Line[] =>
+        (districtScene({ hass: () => ({ states }), building: () => ({ floors, settings: { roof: { cables: [] } } }) as never, language: () => 'de', look: () => 'light' }) as Line[]).filter(
+            l => l.kind === 'line',
+        );
+    // an annex at the same height as the ground floor: its radiator hangs on the station directly, no riser piece
+    const annex = lines([
+        { id: 'eg', elevation: 0, rooms, furniture: [station] },
+        { id: 'anbau', elevation: 0, rooms, furniture: [{ id: 'ra', type: 'radiator', x: 12, z: 2 }] },
+    ]).filter(l => l.views === 'floor');
+    assert.equal(annex.length, 2);
+    assert.ok(annex.every(l => l.floorId === 'anbau' && l.points.length === 3));
+    // the flow starts at the station, the return ends there
+    assert.ok(annex.some(l => Math.abs(l.points[0][0] - 3.6) < 0.07) && annex.some(l => Math.abs(l.points[2][0] - 3.6) < 0.07));
+    // a towel radiator from a pack gets its branch like the built-in one
+    const pack = lines([{ id: 'eg', elevation: 0, rooms, furniture: [station, { id: 'rp', type: 'pack:home3d.bath:towel_radiator', x: 1, z: 1 }] }]).filter(l => l.views === 'floor');
+    assert.equal(pack.length, 2);
+    // every line keeps the pipe look, so that its floor view holds and it shows without the energy switch
+    assert.ok(lines([{ id: 'eg', elevation: 0, rooms, furniture: [station, { id: 'rp', type: 'radiator', x: 1, z: 1 }] }]).every(l => l.look === 'pipe'));
+    // two stations: the pipes in the house are drawn once, the street's pipes for both
+    const two = lines([
+        { id: 'eg', elevation: 0, rooms, furniture: [station, second] },
+        { id: 'og', elevation: 2.8, rooms, furniture: [{ id: 'rb', type: 'radiator', x: 8.7, z: 5.9 }] },
+    ]);
+    assert.equal(two.filter(l => !l.views).length, 4, 'two pairs to the street');
+    assert.equal(two.filter(l => l.views === 'floor').length, 2 + 2 + 2, 'one branch, one riser on each floor');
 });
