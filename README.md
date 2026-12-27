@@ -239,7 +239,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### **WORK IN PROGRESS**
 
 - (ticaki) Sunlight through windows: the house itself shades them. Under the eaves, below a balcony or behind another part of the house a window gets less sun or none, and its patch in the room is cut where the shade lies on the glass. With "Sunlight on walls and doors too", not on the tablet level.
-- (ticaki) A gable window lets the sun in through its triangle, not through the rectangle around it.
+- (ticaki) With the same switch the sun also shines through a door of glass in an outer wall, and a window that is no rectangle lets it in through its own shape: a gable window's triangle, glass up under the roof, a porthole.
 
 ### 0.28.0 (2026-12-27)
 
