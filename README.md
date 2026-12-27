@@ -236,6 +236,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (ticaki) New style "Homely real" (⚙ → 🎨): nothing is brightened. Every room is only as light as the sky outside, its windows, blinds, open doors and lamps make it: warm in the morning and evening, cold under clouds, dark at night but for the lamps. The style follows the sun by itself.
+
 ### 0.28.0 (2026-12-27)
 
 - (bluefox) 3D view: the contact or tilt sensor of a window or door shows "open"/"closed" in a room's list also without a device class; a contact with the role `sensor.contact` showed "free" like a motion sensor (#22)
@@ -244,7 +248,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) A light whose colour datapoint is a list of colour names (signal lamps of Homematic IP) shows the right colour; a colour picked freely becomes the nearest of them.
 - (ticaki) Sunlight through windows and roof windows also falls on walls and doors and through open doors into the next room, and through the sidelights of a front door; a low sun, whose light meets a wall before it reaches the floor, showed nothing before. "Sunlight on walls and doors too" in the settings switches it off; on the tablet level it stays off, and on a boat with a compass it is off until switched on there.
 - (ticaki) The patches of sunlight on the floor end in a straight line at the walls; before, their edges there were stepped.
-- (ticaki) New style "Homely real" (⚙ → 🎨): nothing is brightened. Every room is only as light as the sky outside, its windows, blinds, open doors and lamps make it: warm in the morning and evening, cold under clouds, dark at night but for the lamps. The style follows the sun by itself.
 - (ticaki) Editor, ⚙ Settings → Weather & warnings: a light sensor outside (lx, lux or W/m²), e.g. of a weather station, says how strongly the sun shines through the windows. Without one the clouds of the weather entity decide, as before.
 
 ### 0.27.0 (2026-12-26)
