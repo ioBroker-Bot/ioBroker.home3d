@@ -238,7 +238,8 @@ stops when the dialog closes. No camera server is installed by this feature.
 -->
 ### **WORK IN PROGRESS**
 
-- (ticaki) Style "Homely real": a sliding door of glass in an outer wall lets the daylight in, as a door of glass does. No shader warning on Windows (Direct3D) any more.
+- (ticaki) Style "Homely real": a sliding door of glass in an outer wall lets the daylight in, as a door of glass does, and a front door with glass through its panel. No shader warning on Windows (Direct3D) any more.
+- (ticaki) A closed door of glass between two rooms lets the light through like an open door: the light of the lamps in every style, and the daylight in "Homely real".
 
 ### 0.29.0 (2026-12-27)
 
