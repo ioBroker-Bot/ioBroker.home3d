@@ -239,6 +239,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### **WORK IN PROGRESS**
 
 - (ticaki) Wall light: two more forms under "Form" in the editor. "Light panel": the whole face glows, in any size (a panel of 120 × 30 cm on the wall). "Indirect, up and down": a white housing with a strip of light on its top and one below; it lights the wall above and below it and hardly the room, and of the light itself nothing is seen from the front. Neither shows the point of light of the wall light with a shade.
+- (ticaki) LED strip: "One line of light (COB)" in the editor. Such a strip glows as one line and shows no points of light in 3D, for accents on furniture and devices.
 
 ### 0.29.0 (2026-12-27)
 

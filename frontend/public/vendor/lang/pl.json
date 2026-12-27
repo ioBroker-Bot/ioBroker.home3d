@@ -1267,6 +1267,8 @@
  "rotation": "Obrót (°)",
  "strip_tilt": "Pochylenie wokół długości (°)",
  "strip_upright": "Pionowo",
+ "strip_cob": "Światło ciągłe (COB)",
+ "strip_cob_hint": "Taśma COB świeci jedną linią, bez pojedynczych punktów światła w 3D: do akcentów na meblach i urządzeniach.",
  "strip_upright_hint": "Taśma stoi pionowo: jej długość biegnie w górę od wysokości nad podłogą – wzdłuż ościeżnicy, jako kolumna świetlna. Pochylenie przykłada leżącą taśmę do skosu (90° = jej powierzchnia skierowana w bok).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

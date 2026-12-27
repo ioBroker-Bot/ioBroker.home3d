@@ -1267,6 +1267,8 @@
  "rotation": "Rotatie (°)",
  "strip_tilt": "Kanteling om de lengte (°)",
  "strip_upright": "Rechtop",
+ "strip_cob": "Doorlopend licht (COB)",
+ "strip_cob_hint": "Een COB-strip gloeit als één lijn, zonder losse lichtpunten in 3D: voor accenten op meubels en apparaten.",
  "strip_upright_hint": "De strip staat rechtop: zijn lengte loopt vanaf de hoogte boven de vloer omhoog – langs een deurkozijn, als lichtzuil. De kanteling legt een liggende strip tegen een schuine wand (90° = vlak wijst opzij).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

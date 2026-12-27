@@ -1267,6 +1267,8 @@
  "rotation": "Rotação (°)",
  "strip_tilt": "Inclinação ao longo do comprimento (°)",
  "strip_upright": "Na vertical",
+ "strip_cob": "Luz contínua (COB)",
+ "strip_cob_hint": "Uma fita COB brilha como uma só linha, sem pontos de luz isolados em 3D: para acentos em móveis e aparelhos.",
  "strip_upright_hint": "A fita fica de pé: o seu comprimento sobe a partir da altura acima do chão – ao longo de um aro de porta, como coluna de luz. A inclinação encosta uma fita deitada a uma rampa (90° = a face aponta para o lado).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

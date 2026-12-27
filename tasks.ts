@@ -18100,7 +18100,8 @@ function sunArcFloor(name: string, code: string): string {
 /**
  * Forms of the wall light (frontend/vendor-ext/wall-light.ts): beside the plate with a shade a light panel whose whole
  * face glows, and an indirect light, a white housing with a strip of light on its top and one below. Neither shows a
- * point of light; the indirect one lights the wall above and below it and hardly the room.
+ * point of light; the indirect one lights the wall above and below it and hardly the room. And an LED strip can be a
+ * COB strip: one line of light without points, for accents on furniture and devices.
  */
 function wallLightForms(name: string, code: string): string {
     const file = `${root}/frontend/vendor-ext/wall-light.ts`;
@@ -18130,7 +18131,7 @@ function wallLightForms(name: string, code: string): string {
         ]);
     }
     if (name === 'viewer/viewer3d.ts') {
-        code = `import { WALL_HOUSING as FP3D_WALL_HOUSING, wallForm as fp3dWallForm, wallLightBoxes as fp3dWallLightBoxes } from "${file}";\n${code}`;
+        code = `import { cobStrip as fp3dCobStrip, WALL_HOUSING as FP3D_WALL_HOUSING, wallForm as fp3dWallForm, wallLightBoxes as fp3dWallLightBoxes } from "${file}";\n${code}`;
         patch([
             [
                 '      const y0 = d.base ?? WALL_LAMP_Y;\n      box(-w / 2 + 0.03, w / 2 - 0.03, -dd / 2, -dd / 2 + 0.02, y0, y0 + h, LAMP_BODY);\n',
@@ -18146,6 +18147,11 @@ function wallLightForms(name: string, code: string): string {
                 '      else if (d.lamp === "wall") {\n        const at = this.packLightAt(d);\n',
                 '      else if (d.lamp === "wall" && !d.pack && fp3dWallForm(d.variant)) {\n        // a panel glows on its whole face, of an indirect light only the light on the wall is seen: no point of light\n      } else if (d.lamp === "wall") {\n        const at = this.packLightAt(d);\n',
                 'no point of light',
+            ],
+            [
+                '      if (d.lamp === "strip")\n        for (const t of [-0.4, -0.13, 0.13, 0.4]) {',
+                '      if (d.lamp === "strip" && !d.pack && fp3dCobStrip(d.variant)) {\n        // a COB strip glows as one line: no points of light\n      } else if (d.lamp === "strip")\n        for (const t of [-0.4, -0.13, 0.13, 0.4]) {',
+                'COB strip: no points of light',
             ],
         ]);
     }
@@ -18169,6 +18175,19 @@ function wallLightForms(name: string, code: string): string {
                 ].join('\n'),
                 'choice in the editor',
             ],
+            [
+                '                ${this.t("strip_upright")}</label\n              >`\n          : nothing}',
+                [
+                    '                ${this.t("strip_upright")}</label',
+                    '              >',
+                    '              <label class="fp3d-check" title=${this.t("strip_cob_hint" as I18nKey)}',
+                    '                ><input type="checkbox" .checked=${f.variant === "cob"} ?disabled=${!admin} @change=${(ev: Event) => this.updateFurniture({ variant: (ev.target as HTMLInputElement).checked ? "cob" : null })} />',
+                    '                ${this.t("strip_cob" as I18nKey)}</label',
+                    '              >`',
+                    '          : nothing}',
+                ].join('\n'),
+                'COB strip in the editor',
+            ],
         ]);
     }
     if (name === 'i18n.ts') {
@@ -18182,6 +18201,16 @@ function wallLightForms(name: string, code: string): string {
                 '  pendant_drum: "Drum",\n',
                 '  pendant_drum: "Drum",\n  wall_form_shade: "With a shade",\n  wall_form_panel: "Light panel",\n  wall_form_indirect: "Indirect, up and down",\n',
                 'texts en',
+            ],
+            [
+                '  strip_upright: "Senkrecht",\n',
+                '  strip_upright: "Senkrecht",\n  strip_cob: "Durchgehendes Licht (COB)",\n  strip_cob_hint: "Ein COB-Streifen leuchtet als eine Linie, ohne einzelne Lichtpunkte in 3D: für Akzente an Möbeln und Geräten.",\n',
+                'texts of the COB strip de',
+            ],
+            [
+                '  strip_upright: "Upright",\n',
+                '  strip_upright: "Upright",\n  strip_cob: "One line of light (COB)",\n  strip_cob_hint: "A COB strip glows as one line, without single points of light in 3D: for accents on furniture and devices.",\n',
+                'texts of the COB strip en',
             ],
         ]);
     }

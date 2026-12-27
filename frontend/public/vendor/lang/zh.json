@@ -1267,6 +1267,8 @@
  "rotation": "旋转 (°)",
  "strip_tilt": "沿长度方向倾斜 (°)",
  "strip_upright": "竖立",
+ "strip_cob": "连续光线（COB）",
+ "strip_cob_hint": "COB 灯带发出一条连续的光，在 3D 中没有单个光点：用于家具和设备上的点缀。",
  "strip_upright_hint": "灯带竖立：其长度从离地高度向上延伸——沿门框或作为灯柱。倾斜可让平放的灯带贴合斜面（90° = 正面朝向侧面）。",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

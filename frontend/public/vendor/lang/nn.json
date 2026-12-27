@@ -1267,6 +1267,8 @@
  "rotation": "Rotasjon (°)",
  "strip_tilt": "Helling om lengdeaksen (°)",
  "strip_upright": "Ståande",
+ "strip_cob": "Samanhengande lys (COB)",
+ "strip_cob_hint": "Ei COB-stripe lyser som éi linje utan enkelte lyspunkt i 3D: til aksentar på møblar og apparat.",
  "strip_upright_hint": "Stripa står på høgkant: lengda går oppover frå høgda over golvet – langs ein dørkarm, som ei lyssøyle. Hellinga legg ei liggjande stripe mot ei skråflate (90° = framsida peikar til sida).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

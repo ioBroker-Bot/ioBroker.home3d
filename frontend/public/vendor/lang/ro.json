@@ -1267,6 +1267,8 @@
  "rotation": "Rotație (°)",
  "strip_tilt": "Înclinare pe lungime (°)",
  "strip_upright": "Vertical",
+ "strip_cob": "Lumină continuă (COB)",
+ "strip_cob_hint": "O bandă COB luminează ca o singură linie, fără puncte de lumină separate în 3D: pentru accente pe mobilă și aparate.",
  "strip_upright_hint": "Banda stă în picioare: lungimea ei urcă de la înălțimea deasupra podelei – de-a lungul unui toc de ușă, ca o coloană de lumină. Înclinarea așază o bandă culcată pe o pantă (90° = fața ei privește lateral).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

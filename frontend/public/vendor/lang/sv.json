@@ -1267,6 +1267,8 @@
  "rotation": "Rotation (°)",
  "strip_tilt": "Lutning kring längdaxeln (°)",
  "strip_upright": "Stående",
+ "strip_cob": "Sammanhängande ljus (COB)",
+ "strip_cob_hint": "En COB-list lyser som en linje utan enskilda ljuspunkter i 3D: för accenter på möbler och apparater.",
  "strip_upright_hint": "Listen står på högkant: längden går uppåt från höjden över golvet – längs en dörrkarm, som ljuspelare. Lutningen lägger en liggande list mot en sluttning (90° = framsidan pekar åt sidan).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

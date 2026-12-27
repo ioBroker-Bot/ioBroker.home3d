@@ -1267,6 +1267,8 @@
  "rotation": "Otočení (°)",
  "strip_tilt": "Náklon kolem délky (°)",
  "strip_upright": "Svisle",
+ "strip_cob": "Souvislé světlo (COB)",
+ "strip_cob_hint": "Pásek COB svítí jako jedna linie, bez jednotlivých světelných bodů ve 3D: pro akcenty na nábytku a zařízeních.",
  "strip_upright_hint": "Pásek stojí na výšku: jeho délka vede nahoru od výšky nad podlahou – podél zárubně, jako světelný sloup. Náklon opře ležící pásek o šikmou plochu (90° = čelo míří do strany).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

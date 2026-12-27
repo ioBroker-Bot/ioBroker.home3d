@@ -1267,6 +1267,8 @@
  "rotation": "Forgatás (°)",
  "strip_tilt": "Dőlés a hossz körül (°)",
  "strip_upright": "Függőleges",
+ "strip_cob": "Folyamatos fény (COB)",
+ "strip_cob_hint": "A COB-szalag egyetlen vonalként világít, különálló fénypontok nélkül a 3D-ben: bútorok és készülékek kiemeléséhez.",
  "strip_upright_hint": "A szalag áll: hossza a padló feletti magasságtól felfelé fut – ajtókeret mentén, fényoszlopként. A dőlés egy fekvő szalagot a ferde felületre fektet (90° = a lapja oldalra néz).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

@@ -1267,6 +1267,8 @@
  "rotation": "Zasuk (°)",
  "strip_tilt": "Nagib okoli dolžine (°)",
  "strip_upright": "Pokončno",
+ "strip_cob": "Neprekinjena svetloba (COB)",
+ "strip_cob_hint": "Trak COB sveti kot ena črta, brez posameznih svetlobnih točk v 3D: za poudarke na pohištvu in napravah.",
  "strip_upright_hint": "Trak stoji pokonci: njegova dolžina gre navzgor od višine nad tlemi – ob podboju vrat, kot svetlobni steber. Nagib položi ležeči trak ob poševnino (90° = sprednja stran gleda vstran).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

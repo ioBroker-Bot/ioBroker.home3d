@@ -1267,6 +1267,8 @@
  "rotation": "Kierto (°)",
  "strip_tilt": "Kallistus pituusakselin ympäri (°)",
  "strip_upright": "Pystyssä",
+ "strip_cob": "Yhtenäinen valo (COB)",
+ "strip_cob_hint": "COB-nauha hohtaa yhtenä viivana ilman yksittäisiä valopisteitä 3D:ssä: korostuksiin huonekaluissa ja laitteissa.",
  "strip_upright_hint": "Nauha seisoo pystyssä: sen pituus kulkee ylöspäin korkeudesta lattian yläpuolella – ovenkarmia pitkin, valopylväänä. Kallistus asettaa makaavan nauhan rinnettä vasten (90° = pinta osoittaa sivulle).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

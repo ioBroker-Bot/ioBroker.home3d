@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { upDownShare, wallForm, wallLightBoxes, WALL_FORMS } from '../frontend/vendor-ext/wall-light';
+import { cobStrip, upDownShare, wallForm, wallLightBoxes, WALL_FORMS } from '../frontend/vendor-ext/wall-light';
 
 test('the form of a wall light: its variant, the shade for anything else', () => {
     assert.deepEqual(WALL_FORMS, ['', 'panel', 'indirect']);
@@ -36,4 +36,11 @@ test('an indirect light shines up and down, hardly level into the room', () => {
     assert.ok(upDownShare(1) > 0.95 && upDownShare(-1) > 0.95);
     assert.equal(upDownShare(0.5), upDownShare(-0.5));
     assert.ok(upDownShare(0.3) < upDownShare(0.6));
+});
+
+test('a COB strip is an LED strip of the variant "cob"', () => {
+    assert.equal(cobStrip('cob'), true);
+    for (const v of [null, undefined, '', 'panel']) {
+        assert.equal(cobStrip(v), false);
+    }
 });

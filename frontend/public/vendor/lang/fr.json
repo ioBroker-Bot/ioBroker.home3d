@@ -1267,6 +1267,8 @@
  "rotation": "Rotation (°)",
  "strip_tilt": "Inclinaison autour de sa longueur (°)",
  "strip_upright": "Vertical",
+ "strip_cob": "Lumière continue (COB)",
+ "strip_cob_hint": "Un ruban COB luit comme une seule ligne, sans points lumineux isolés en 3D : pour des accents sur les meubles et les appareils.",
  "strip_upright_hint": "Le ruban est debout : sa longueur monte depuis la hauteur au-dessus du sol – le long d'un cadre de porte, en colonne lumineuse. L'inclinaison pose un ruban couché contre une pente (90° = sa face regarde de côté).",
  "rotate_left": "↺ 90°",
  "rotate_right": "↻ 90°",

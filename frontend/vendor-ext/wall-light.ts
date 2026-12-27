@@ -1,6 +1,7 @@
 // Forms of the wall light (furniture type "lamp_wall", its field `variant`): the plate with a glowing shade as before,
 // a light panel whose whole face glows, and a housing with a strip of light on its top and one below, of which only the
-// light on the wall is seen. Pure (tasks.ts patches viewer3d.ts, lighting.ts and editor.ts to use it).
+// light on the wall is seen. And the LED strip as a COB strip: one line of light without points, for accents.
+// Pure (tasks.ts patches viewer3d.ts, lighting.ts and editor.ts to use it).
 
 export type WallForm = '' | 'panel' | 'indirect';
 
@@ -61,4 +62,9 @@ export function wallLightBoxes(form: WallForm, w: number, d: number, h: number):
  */
 export function upDownShare(dy: number): number {
     return 0.05 + 0.95 * Math.abs(dy) ** 1.5;
+}
+
+/** An LED strip as a COB strip (its `variant`): it glows as one line and shows no points of light. */
+export function cobStrip(variant: string | null | undefined): boolean {
+    return variant === 'cob';
 }
