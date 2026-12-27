@@ -15,6 +15,12 @@ export interface SunPane {
     beyond?: readonly (readonly Vec2[])[];
     /** The colour of the light through a point of the glass (u across, v up, both 0 … 1), faded at the edges. */
     color: (u: number, v: number) => V3;
+    /** The same four corners just outside the glass, where the house's own shade is looked for (sun-shade.ts). */
+    outer?: [V3, V3, V3, V3];
+    /** A window in the roof: only other parts of the roof shade it. */
+    roof?: boolean;
+    /** Its light has an edge that is not along its sides: its patch on the floor is laid in cells half as large. */
+    fine?: boolean;
 }
 
 /** What is needed of a wall (geometry/walls.ts). */
@@ -299,9 +305,10 @@ export function sunOnWalls(input: SunWallsIn, tri: SunTri, floorTri?: SunFloorTr
                 c[0] - (toSun[0] * c[1]) / toSun[1],
                 c[2] - (toSun[2] * c[1]) / toSun[1],
             ]);
-            const cell = input.floorCell ?? 0.2;
+            // a pane with a slanted edge (a gable window, the shade of an eave across it) is laid in smaller cells
+            const cell = (input.floorCell ?? 0.2) / (pane.fine ? 2 : 1);
             const count = (q: Vec2, r: Vec2): number =>
-                Math.min(60, Math.max(4, Math.ceil(Math.hypot(q[0] - r[0], q[1] - r[1]) / cell)));
+                Math.min(90, Math.max(4, Math.ceil(Math.hypot(q[0] - r[0], q[1] - r[1]) / cell)));
             const nu = count(cast[0], cast[1]);
             const nv = count(cast[0], cast[3]);
             const at = (i: number, j: number): Vec2 => [
