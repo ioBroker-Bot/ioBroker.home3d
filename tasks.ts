@@ -7809,7 +7809,7 @@ function sunOnWallsMore(name: string, code: string): string {
                     '    const b = this.building;',
                     '    if (!b) return null;',
                     '    if (this.fp3dHouseShadeOf?.b !== b || this.fp3dHouseShadeOf.n !== this.floors.length) {',
-                    '      const floors = this.floors.map((f) => ({ elevation: f.floor.elevation, height: f.floor.height, rooms: f.floor.rooms, walls: f.geo.walls2d.map((w) => ({ points: w.footprint, height: w.slope ? Math.max(w.slope.h0, w.slope.h1) : w.height })) }));',
+                    '      const floors = this.floors.map((f) => ({ elevation: f.floor.elevation, height: f.floor.height, rooms: f.floor.rooms, walls: f.geo.walls2d.map((w) => ({ points: w.footprint, height: w.slope ? Math.max(w.slope.h0, w.slope.h1) : w.height })), slabs: (f.floor.outdoor ?? []).filter((a) => a.type === "balcony" && a.points.length >= 3).map((a) => ({ points: a.points, top: f.floor.elevation + outdoorTopAt(f.floor, a, a.points.reduce((n, q) => n + q[0], 0) / a.points.length, a.points.reduce((n, q) => n + q[1], 0) / a.points.length) })) }));',
                     '      this.fp3dHouseShadeOf = { b, n: this.floors.length, shade: fp3dHouseShade(floors, roofFaces(b)) };',
                     '    }',
                     '    return this.fp3dHouseShadeOf.shade;',

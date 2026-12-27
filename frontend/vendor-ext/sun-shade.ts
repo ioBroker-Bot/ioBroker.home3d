@@ -1,4 +1,5 @@
-// The house's own shade on its windows: the roof with its eaves and the walls of other parts of the house keep the sun
+// The house's own shade on its windows: the roof with its eaves, the walls of other parts of the house and the slabs of
+// its balconies keep the sun
 // from a pane, wholly or in part, so the patch of sunlight in the room is cut where the shade lies on the glass.
 // Rays are tested with the sun hours' `blocked` (sun-hours.ts). No trees, no houses of the surroundings: the plan
 // knows neither their real height nor the ground they stand on. Pure, no three.js (tasks.ts patches viewer3d.ts).
@@ -19,7 +20,13 @@ export interface ShadeFloor {
         wall_heights?: readonly WallHeightIn[] | null;
     }[];
     walls: { points: readonly Vec2[]; height?: number | null }[];
+    /** The slabs of its balconies: their outline and the height of their top above the ground. */
+    slabs?: { points: readonly Vec2[]; top: number }[];
 }
+
+/** How thick a balcony's slab is, and from which height above the ground it shades what is below it. */
+const SLAB = 0.2;
+const SLAB_FROM = 0.5;
 
 /** Distance between two points of the glass that are tested (metres), and how many at most each way. */
 const CELL = 0.1;
@@ -45,6 +52,12 @@ export function houseShade(floors: readonly ShadeFloor[], faces: readonly Face[]
             if (w.points.length >= 3) {
                 const h = next ? (w.height ?? floor.height) : Math.min(w.height ?? floor.height, floor.height);
                 prisms.push(prism([...w.points], floor.elevation, floor.elevation + h));
+            }
+        }
+        // a balcony's slab shades the windows below it (its railing does not count)
+        for (const b of floor.slabs ?? []) {
+            if (b.points.length >= 3 && b.top > SLAB_FROM) {
+                prisms.push(prism([...b.points], b.top - SLAB, b.top));
             }
         }
     });

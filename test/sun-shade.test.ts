@@ -90,3 +90,19 @@ test('a gable window lets the sun in through its triangle only, soft at its edge
     const edge = withinOutline([1.66, 1], triangle);
     assert.ok(edge > 0 && edge < 1);
 });
+
+test('the slab of a balcony above a window shades it, one on the ground does not', () => {
+    const slab: Vec2[] = [
+        [-0.5, -1.5],
+        [1.5, -1.5],
+        [1.5, 0],
+        [-0.5, 0],
+    ];
+    const floor = (top: number): Parameters<typeof houseShade>[0] => [
+        { elevation: 0, height: 2.5, rooms: [], walls: [], slabs: [{ points: slab, top }] },
+    ];
+    // the slab's top at 2.5 m, 1.5 m out: a sun at 60° is behind it for the whole window, one at 10° shines below it
+    assert.equal(paneLight(pane, sun(60), houseShade(floor(2.5), [])), false);
+    assert.equal(paneLight(pane, sun(10), houseShade(floor(2.5), [])), true);
+    assert.equal(houseShade(floor(0.1), []).prisms.length, 0);
+});
