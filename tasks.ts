@@ -7801,9 +7801,12 @@ function sunOnWallsMore(name: string, code: string): string {
                     '    this.invalidate();',
                     '  }',
                     '',
-                    '  /** Sunlight on walls and doors: not when switched off, and not on the tablet level. */',
+                    '  /** A door or a blind of the floor being drawn is on its way: the light on the walls waits until it stops. */',
+                    '  private fp3dMoving = false;',
+                    '',
+                    '  /** Sunlight on walls and doors: not when switched off, not on the tablet level, not while an opening moves. */',
                     '  private fp3dWallSun(): boolean {',
-                    '    return !this.lowQuality && this.building?.settings.sun_walls !== false;',
+                    '    return !this.lowQuality && !this.fp3dMoving && this.building?.settings.sun_walls !== false;',
                     '  }',
                     '',
                     '  /** Leaves of the doors where they are drawn (openings.ts); one of glass and a passage let the light through. */',
@@ -7821,7 +7824,9 @@ function sunOnWallsMore(name: string, code: string): string {
                     '        const angle = own != null && own > 0 ? (st?.sensed ? open : Math.min(1, open / SENSORLESS_OPEN)) * Math.min(170, own) * DEG : open * DOOR_ANGLE;',
                     '        return { angle, slide: 0 };',
                     '      };',
-                    '      return fp3dDoorLeaves(info, o.leaves === 2 ? [leaf(st?.open ?? 0), leaf(st?.open2 ?? 0)] : [leaf(st?.open ?? 0)], o.swing === "out");',
+                    '      // the fixed glass of a sidelight is no leaf: the light goes through it',
+                    '      const side = sidelightLayout(info.width, style, info.hingeAtStart, o);',
+                    '      return fp3dDoorLeaves(side ? { ...info, leaf: [side.x0, side.x1] } : info, o.leaves === 2 ? [leaf(st?.open ?? 0), leaf(st?.open2 ?? 0)] : [leaf(st?.open ?? 0)], o.swing === "out");',
                     '    });',
                     '  }',
                     '',
@@ -7832,13 +7837,23 @@ function sunOnWallsMore(name: string, code: string): string {
             ],
             [
                 '    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},',
-                '    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},${this.fp3dSunShare},${this.fp3dWallSun()},${fv.geo.openings.map((o) => (o.opening.type === "window" ? "" : (Math.round((fv.openings.get(o.opening.id)?.open ?? 0) * 20) + "/" + Math.round((fv.openings.get(o.opening.id)?.open2 ?? 0) * 20)))).join("")},',
+                '    const sig = sun ? `${sun.elevation.toFixed(1)},${sun.azimuth.toFixed(1)},${north},${cloud.toFixed(2)},${this.fp3dSunShare},${this.fp3dWallSun()},${fv.geo.openings.map((o) => (o.opening.type === "window" ? "" : (Math.round((fv.openings.get(o.opening.id)?.open ?? 0) * 20) + "/" + Math.round((fv.openings.get(o.opening.id)?.open2 ?? 0) * 20)))).join(",")},',
                 'signature',
             ],
             [
                 '    if (sun && sun.elevation > 2 && cloud < 0.97) {\n      const day = Math.min(1, sun.elevation / 12) * (1 - 0.8 * cloud);\n',
                 '    const panes: Fp3dSunPane[] = [];\n    if (sun && sun.elevation > 2 && (this.fp3dSunShare === null ? cloud < 0.97 : this.fp3dSunShare > 0)) {\n      const day = Math.min(1, sun.elevation / 12) * (this.fp3dSunShare ?? 1 - 0.8 * cloud);\n',
                 'strength',
+            ],
+            [
+                '        if (info.opening.type !== "window" || !info.exterior || !(info.width > 0.05)) continue;\n        const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];\n        const facing = out[0] * toSun[0] + out[1] * toSun[1];\n        if (facing < 0.05) continue;\n        const st = fv.openings.get(info.opening.id);\n',
+                '        // the sun also shines through the fixed glass beside a front door\n        const fp3dSide = info.opening.type === "door" ? sidelightLayout(info.width, openingStyle(info.opening, info.exterior), info.hingeAtStart, info.opening) : null;\n        if ((info.opening.type !== "window" && !fp3dSide) || !info.exterior || !(info.width > 0.05)) continue;\n        const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];\n        const facing = out[0] * toSun[0] + out[1] * toSun[1];\n        if (facing < 0.05) continue;\n        const st = fv.openings.get(info.opening.id);\n',
+                'sidelights',
+            ],
+            [
+                '          this.buildGlow(fv);\n          this.buildSun(fv);\n        }\n      }\n    }\n    return moving;\n',
+                '          this.buildGlow(fv);\n          // the light on the walls is not computed in every frame of the way, but once where the opening stops\n          this.fp3dMoving = floorBusy;\n          this.buildSun(fv);\n          this.fp3dMoving = false;\n        }\n      }\n    }\n    return moving;\n',
+                'no walls while an opening moves',
             ],
             [
                 [
@@ -7865,11 +7880,15 @@ function sunOnWallsMore(name: string, code: string): string {
                 ].join('\n'),
                 [
                     '        const fp3dGlass = (s: number, y: number): [number, number, number] => [info.start[0] + info.axis[0] * s + info.toRoom[0] * (info.faceRoom + 0.02), y, info.start[1] + info.axis[1] * s + info.toRoom[1] * (info.faceRoom + 0.02)];',
-                    '        panes.push({',
-                    '          corners: [fp3dGlass(0, sill), fp3dGlass(info.width, sill), fp3dGlass(info.width, top), fp3dGlass(0, top)],',
-                    '          rooms: lit,',
-                    '          color: (u, v) => near.clone().lerp(far, v).multiplyScalar(sunEdge(u * info.width, info.width) * sunEdge(v * (top - sill), top - sill, Math.max(0.1, 0.3 * Math.tan(el)))).toArray() as [number, number, number],',
-                    '        });',
+                    '        // a window is one pane, a front door one per sidelight',
+                    '        for (const [fp3dS0, fp3dS1] of fp3dSide ? fp3dSide.panels : [[0, info.width]]) {',
+                    '          const fp3dW = fp3dS1 - fp3dS0;',
+                    '          panes.push({',
+                    '            corners: [fp3dGlass(fp3dS0, sill), fp3dGlass(fp3dS1, sill), fp3dGlass(fp3dS1, top), fp3dGlass(fp3dS0, top)],',
+                    '            rooms: lit,',
+                    '            color: (u, v) => near.clone().lerp(far, v).multiplyScalar(sunEdge(u * fp3dW, fp3dW) * sunEdge(v * (top - sill), top - sill, Math.max(0.1, 0.3 * Math.tan(el)))).toArray() as [number, number, number],',
+                    '          });',
+                    '        }',
                     '        // the floor is laid with the walls below: cells along the walls, no steps at them',
                     '',
                 ].join('\n'),
@@ -7895,7 +7914,7 @@ function sunOnWallsMore(name: string, code: string): string {
                     '      fp3dSunOnWalls(',
                     '        {',
                     '          panes,',
-                    '          walls: !onWalls ? [] : [...fv.geo.walls2d.map((w, i) => ({ a: w.a, b: w.b, left: w.left, right: w.right, footprint: w.footprint, height: w.height ?? fv.floor.height, bucket: fv.geo.wallBuckets[i] })), ...this.fp3dLeaves(fv)],',
+                    '          walls: !onWalls ? [] : [...fv.geo.walls2d.map((w, i) => ({ a: w.a, b: w.b, left: w.left, right: w.right, footprint: w.footprint, height: w.slope ? Math.min(fv.floor.height, Math.max(w.slope.h0, w.slope.h1)) : Math.min(fv.floor.height, w.height ?? fv.floor.height), top: w.slope ? (x: number, z: number) => slopeTop(w.slope!, x, z) : undefined, bucket: fv.geo.wallBuckets[i] })), ...this.fp3dLeaves(fv)],',
                     '          gaps: fv.geo.openings.map((o) => ({ start: o.start, axis: o.axis, width: o.width, sill: o.sill, top: Math.max(o.top, ...(o.roof_tops ?? [])), shut: o.opening.type === "garage" && (fv.openings.get(o.opening.id)?.cover ?? 1) > 0.5 })),',
                     '          toSun: [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)],',
                     '          cut: Math.min(fv.floor.cut_height, fv.floor.height),',
@@ -7920,18 +7939,6 @@ function sunOnWallsMore(name: string, code: string): string {
                 'panes of the roof windows: parameter',
             ],
             [
-                [
-                    '      // daylight from the sky: a soft patch straight under the window, also when the sun is on the other side',
-                    '      // of the roof or so low that its patch would fall onto the walls of a small room (D340)',
-                    '      const below = (p: number[]): number[] => [p[0], 0.019, p[2]];',
-                    '      const sky = 0.04 * day;',
-                    '      patch([below(a), below(c), below(top1), below(top0)], new Color(0.75 * sky, 0.85 * sky, 1 * sky));',
-                    '',
-                ].join('\n'),
-                '      // no patch for the light of the sky: it comes from everywhere and lights the whole room, without an edge\n',
-                'no patch of sky light',
-            ],
-            [
                 '      patch([ground(a), ground(c), ground(top1), ground(top0)], new Color(1 * k, 0.72 * k, 0.36 * k));\n',
                 [
                     '      const inFloor = (p: number[]): [number, number, number] => [p[0], p[1] - fv.floor.elevation, p[2]];',
@@ -7953,6 +7960,12 @@ function sunOnWallsMore(name: string, code: string): string {
         code = `import { DOOR_ANGLE, SENSORLESS_OPEN } from "./openings.ts";\n${code}`;
         if (!/import \{[^}]*\bopeningStyle\b[^}]*\} from "\.\.\/model\.ts"/.test(code)) {
             code = `import { openingStyle } from "../model.ts";\n${code}`;
+        }
+        if (!/import \{[^}]*\bsidelightLayout\b[^}]*\} from "\.\.\/model\.ts"/.test(code)) {
+            code = `import { sidelightLayout } from "../model.ts";\n${code}`;
+        }
+        if (!/import \{[^}]*\bslopeTop\b[^}]*\} from "\.\.\/geometry\/walls\.ts"/.test(code)) {
+            code = `import { slopeTop } from "../geometry/walls.ts";\n${code}`;
         }
         if (!/import \{[^}]*\bLOWER_OFFSET\b[^}]*\} from "\.\/geo\.ts"/.test(code)) {
             code = `import { LOWER_OFFSET } from "./geo.ts";\n${code}`;
