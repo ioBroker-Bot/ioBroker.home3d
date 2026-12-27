@@ -18098,6 +18098,97 @@ function sunArcFloor(name: string, code: string): string {
 }
 
 /**
+ * Forms of the wall light (frontend/vendor-ext/wall-light.ts): beside the plate with a shade a light panel whose whole
+ * face glows, and an indirect light, a white housing with a strip of light on its top and one below. Neither shows a
+ * point of light; the indirect one lights the wall above and below it and hardly the room.
+ */
+function wallLightForms(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/wall-light.ts`;
+    const patch = (list: [string, string, string][]): void => {
+        for (const [before, after, label] of list) {
+            code = replaceRequired(code, before, after, `wall light forms: ${label}`);
+        }
+    };
+    if (name === 'viewer/lighting.ts') {
+        code = `import { upDownShare as fp3dUpDownShare } from "${file}";\n${code}`;
+        patch([
+            [
+                'export type LightKind = "omni" | "ceiling" | "spot" | "pendant" | "up" | "wall";',
+                'export type LightKind = "omni" | "ceiling" | "spot" | "pendant" | "up" | "wall" | "updown";',
+                'kind',
+            ],
+            [
+                '    case "wall":\n      return 0.45 + 0.35 * Math.abs(dy);\n',
+                '    case "wall":\n      return 0.45 + 0.35 * Math.abs(dy);\n    case "updown":\n      return fp3dUpDownShare(dy);\n',
+                'share by direction',
+            ],
+            [
+                'const base = s.kind === "spot" ? 2.0 : s.kind === "wall" ? 1.4 : 2.4;',
+                'const base = s.kind === "spot" ? 2.0 : s.kind === "wall" || s.kind === "updown" ? 1.4 : 2.4;',
+                'reach',
+            ],
+        ]);
+    }
+    if (name === 'viewer/viewer3d.ts') {
+        code = `import { WALL_HOUSING as FP3D_WALL_HOUSING, wallForm as fp3dWallForm, wallLightBoxes as fp3dWallLightBoxes } from "${file}";\n${code}`;
+        patch([
+            [
+                '      const y0 = d.base ?? WALL_LAMP_Y;\n      box(-w / 2 + 0.03, w / 2 - 0.03, -dd / 2, -dd / 2 + 0.02, y0, y0 + h, LAMP_BODY);\n',
+                '      const y0 = d.base ?? WALL_LAMP_Y;\n      // a light panel or an indirect light instead\n      const fp3dForm = fp3dWallForm(d.variant);\n      if (fp3dForm) {\n        for (const b of fp3dWallLightBoxes(fp3dForm, w, dd, h)) box(b.x0, b.x1, b.z0, b.z1, y0 + b.y0, y0 + b.y1, b.part === "shade" ? shadeCol : FP3D_WALL_HOUSING);\n        break;\n      }\n      box(-w / 2 + 0.03, w / 2 - 0.03, -dd / 2, -dd / 2 + 0.02, y0, y0 + h, LAMP_BODY);\n',
+                'model',
+            ],
+            [
+                '        wall: [base + 0.1, "wall"],\n',
+                '        // a panel and an indirect light shine from their middle, the indirect one up and down only\n        wall: fp3dWallForm(d.variant) ? [base + h / 2, fp3dWallForm(d.variant) === "indirect" ? "updown" : "wall"] : [base + 0.1, "wall"],\n',
+                'light source',
+            ],
+            [
+                '      else if (d.lamp === "wall") {\n        const at = this.packLightAt(d);\n',
+                '      else if (d.lamp === "wall" && !d.pack && fp3dWallForm(d.variant)) {\n        // a panel glows on its whole face, of an indirect light only the light on the wall is seen: no point of light\n      } else if (d.lamp === "wall") {\n        const at = this.packLightAt(d);\n',
+                'no point of light',
+            ],
+        ]);
+    }
+    if (name === 'components/editor.ts') {
+        code = `import { WALL_FORMS as FP3D_WALL_FORMS } from "${file}";\n${code}`;
+        patch([
+            [
+                '      ${isElectric(f.type) ? this.renderFurnitureLinks(f) : !NO_STATE_TYPES.has(f.type) ?',
+                [
+                    '      ${f.type === "lamp_wall"',
+                    '        ? html`<div class="fp3d-form">',
+                    '            <label class="fp3d-field fp3d-wide"',
+                    '              >${this.t("pendant_shape")}',
+                    '              <select ?disabled=${!admin} @change=${(e: Event) => this.updateFurniture({ variant: (e.target as HTMLSelectElement).value || null })}>',
+                    '                ${FP3D_WALL_FORMS.map((v) => html`<option value=${v} ?selected=${(f.variant ?? "") === v}>${this.t(`wall_form_${v || "shade"}` as I18nKey)}</option>`)}',
+                    '              </select></label',
+                    '            >',
+                    '          </div>`',
+                    '        : nothing}',
+                    '      ${isElectric(f.type) ? this.renderFurnitureLinks(f) : !NO_STATE_TYPES.has(f.type) ?',
+                ].join('\n'),
+                'choice in the editor',
+            ],
+        ]);
+    }
+    if (name === 'i18n.ts') {
+        patch([
+            [
+                '  pendant_drum: "Trommel",\n',
+                '  pendant_drum: "Trommel",\n  wall_form_shade: "Mit Schirm",\n  wall_form_panel: "Leuchtpanel",\n  wall_form_indirect: "Indirekt nach oben und unten",\n',
+                'texts de',
+            ],
+            [
+                '  pendant_drum: "Drum",\n',
+                '  pendant_drum: "Drum",\n  wall_form_shade: "With a shade",\n  wall_form_panel: "Light panel",\n  wall_form_indirect: "Indirect, up and down",\n',
+                'texts en',
+            ],
+        ]);
+    }
+    return code;
+}
+
+/**
  * Own styles of the 3D view: "Puppenhaus" (see-through walls in their own colour), "Comic" (hard light steps, inked
  * outlines) and "Gouache" (painted). The screen-space part is frontend/vendor-ext/post.ts.
  */
@@ -18566,6 +18657,7 @@ const patches: Plugin = {
         code = realLight(name, code);
         code = findItems(name, code);
         code = pickEntities(name, code);
+        code = wallLightForms(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
