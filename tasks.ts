@@ -8159,8 +8159,9 @@ function realLight(name: string, code: string): string {
                 'light on surfaces',
             ],
             [
-                '    if (line) return uStLine * clamp(mx * 1.4, 0.55, 1.0);\n',
-                '    if (line) return uStLine * clamp(mx * 1.4, 0.55, 1.0) * (uStReal > 0.5 ? fp3dRealLight(vec3(0.0)) : vec3(1.0));\n',
+                '  if (uTheme == ${STYLE_LOOK}) {\n    if (line) return uStLine * clamp(mx * 1.4, 0.55, 1.0);\n',
+                // read before the branches: a read inside one that returns makes Direct3D warn (X4000)
+                '  vec3 fp3dLineLight = vec3(1.0);\n  if (line && uStReal > 0.5) fp3dLineLight = fp3dRealLight(vec3(0.0));\n  if (uTheme == ${STYLE_LOOK}) {\n    if (line) return uStLine * clamp(mx * 1.4, 0.55, 1.0) * fp3dLineLight;\n',
                 'light on edges',
             ],
         ]);
@@ -8255,7 +8256,9 @@ function realLight(name: string, code: string): string {
                     '    const windows: Fp3dRealWindow[] = [];',
                     '    for (const info of fv.geo.openings) {',
                     '      const o = info.opening;',
-                    '      const glassDoor = o.type === "door" && info.exterior && openingStyle(o, info.exterior) === "glass";',
+                    '      // a door of glass lets the sky in like a window, a sliding door too (as the sunlight does)',
+                    '      const doorStyle = o.type === "door" && info.exterior ? openingStyle(o, info.exterior) : "";',
+                    '      const glassDoor = doorStyle === "glass" || doorStyle === "sliding";',
                     '      if (!info.exterior || (o.type !== "window" && !glassDoor)) continue;',
                     '      const room = fv.floor.rooms.findIndex((r) => r.id === o.room_id);',
                     '      if (room < 0) continue;',
