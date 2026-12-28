@@ -90,6 +90,20 @@ test('the packs in the page\'s language', () => {
     assert.deepEqual(servedPacks({ packs: [{ id: 'a' }, { id: 'b', name: {}, items: [] }] }, 'de').map(p => p.name), ['b']);
 });
 
+test('every part has a width, a depth and a height above 0: no box upside down', () => {
+    const flat: string[] = [];
+    for (const pack of file.packs) {
+        for (const item of pack.items) {
+            (item.parts as { w: number; d: number; h: number }[]).forEach((p, i) => {
+                if (!(p.w > 0 && p.d > 0 && p.h > 0)) {
+                    flat.push(`${pack.id}:${String(item.id)} part ${i}`);
+                }
+            });
+        }
+    }
+    assert.deepEqual(flat, []);
+});
+
 test('no two parts share a face one can see: there they would flicker', () => {
     interface Part {
         shape: string;

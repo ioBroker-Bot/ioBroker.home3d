@@ -145,3 +145,12 @@ test('bodies beside the rays of a pane are left out without changing its light',
     }
     assert.ok(partly >= 2);
 });
+
+test('a tree crown passed in with the shade is not lost: an evergreen one shades the pane', () => {
+    // 3 m of crown, 6 m south of the pane, where the sun at 30° stands behind it
+    const c: V3 = [0.5, 1.5 + 6 * Math.tan(30 * D), -6];
+    assert.equal(paneLight(pane, sun(30), { prisms: [], faces: [], balls: [{ c, r: 3, leaf: false }] }), false);
+    // beside it the pane stays in the sun, and so it does behind a crown that is counted with its leaves only
+    assert.equal(paneLight(pane, sun(30), { prisms: [], faces: [], balls: [{ c: [20, c[1], -6], r: 3, leaf: false }] }), true);
+    assert.equal(paneLight(pane, sun(30), { prisms: [], faces: [], balls: [{ c, r: 3, leaf: true }] }), true);
+});
