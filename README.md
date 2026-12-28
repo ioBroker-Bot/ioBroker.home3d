@@ -236,7 +236,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.30.0 (2026-12-28)
 
 - (ticaki) Style "Homely real": a sliding door of glass in an outer wall lets the daylight in, as a door of glass does, and a front door with glass through its panel. No shader warning on Windows (Direct3D) any more.
 - (ticaki) A closed door of glass between two rooms lets the light through like an open door: the light of the lamps in every style, and the daylight in "Homely real".
@@ -272,10 +272,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 
 - (bluefox) Editor: "⚙ Settings → 📍 Find" lists all furniture and devices of every floor with their room and a search field; a click switches to the floor, selects the piece, brings it to the middle and lets an orange ring blink around it (a robot vacuum under a table is found again)
 - (bluefox) Robot vacuums: the state of a Dreame (`status.state` or `status.status` of the adapter dreame) is read by its own numbers, no longer by those of a Roborock; "charging completed" now counts as docked, washing, drying and emptying let the station light blink
-
-### 0.25.0 (2026-12-26)
-
-- (bluefox) Robot vacuums: the map of a Dreame (adapter dreame with "Get Map" switched on, `map.mergedCloud`) can be aligned with the floor plan at its dock like that of a Roborock; the instance converts its positions into the plan, on the floor the robot was on while aligning (#20)
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
