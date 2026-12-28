@@ -80,7 +80,7 @@ export function paneLight(
     if (toSun[1] <= 0) {
         return false;
     }
-    if (!shade.prisms.length && !shade.faces.length) {
+    if (!shade.prisms.length && !shade.faces.length && !shade.balls.length) {
         return true;
     }
     const [c0, c1, , c3] = corners;
@@ -99,10 +99,11 @@ export function paneLight(
         const [x0, z0, x1, z1] = pr.box;
         return Math.max(...xs) >= x0 && Math.min(...xs) <= x1 && Math.max(...zs) >= z0 && Math.min(...zs) <= z1;
     });
-    if (!prisms.length && !shade.faces.length) {
+    if (!prisms.length && !shade.faces.length && !shade.balls.length) {
         return true;
     }
-    const near: Shade = { prisms, faces: shade.faces, balls: [] };
+    // tree crowns are few and not sorted out by their box: all of them stay
+    const near: Shade = { prisms, faces: shade.faces, balls: shade.balls };
     const len = (a: V3, b: V3): number => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const count = (l: number): number => Math.max(2, Math.min(MOST, Math.round(l / CELL)));
     const nu = count(len(c0, c1));
