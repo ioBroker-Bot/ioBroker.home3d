@@ -242,6 +242,8 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) A closed door of glass between two rooms lets the light through like an open door: the light of the lamps in every style, and the daylight in "Homely real".
 - (ticaki) Sunlight: with "Sunlight on walls and doors too" the sun also shines through the glass of a front door with glass, and on through a door of glass behind it into the next room. The house's own shade on the windows is worked out faster in a large house.
 - (ticaki) Furniture packs: 138 pieces no longer flicker when the camera moves (wall fireplace, painting with picture light, mats, glass wall, pellet boiler, dishwashers and others). Two parts of a different colour shared a face; they now lie 2 mm apart, less in a thin mat.
+- (ticaki) Wall light: two more forms under "Form" in the editor. "Light panel": the whole face glows, in any size (a panel of 120 × 30 cm on the wall). "Indirect, up and down": a white housing with a strip of light on its top and one below; it lights the wall above and below it and hardly the room, and of the light itself nothing is seen from the front. Neither shows the point of light of the wall light with a shade.
+- (ticaki) LED strip: "One line of light (COB)" in the editor. Such a strip glows as one line and shows no points of light in 3D, for accents on furniture and devices.
 
 ### 0.29.0 (2026-12-27)
 

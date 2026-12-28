@@ -178,7 +178,15 @@ export interface RealLamp {
  * How strong a lamp is beside a ceiling lamp for the whole room (some 1500 lm): a spot in the ceiling has a quarter of
  * its light, a table lamp or one on the wall about half.
  */
-const POWER: Record<string, number> = { ceiling: 1, pendant: 0.9, omni: 0.6, up: 0.6, wall: 0.45, spot: 0.35 };
+const POWER: Record<string, number> = {
+    ceiling: 1,
+    pendant: 0.9,
+    omni: 0.6,
+    up: 0.6,
+    wall: 0.45,
+    updown: 0.45,
+    spot: 0.35,
+};
 
 /** The strength of a lamp as the light map takes it: by its brightness (0 … 1) and its kind. */
 export const lampPower = (kind: string, level: number): number => level * (POWER[kind] ?? 0.6);
