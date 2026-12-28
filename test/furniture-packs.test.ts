@@ -89,3 +89,87 @@ test('the packs in the page\'s language', () => {
     assert.deepEqual(servedPacks({ packs: 'x' }, 'de'), []);
     assert.deepEqual(servedPacks({ packs: [{ id: 'a' }, { id: 'b', name: {}, items: [] }] }, 'de').map(p => p.name), ['b']);
 });
+
+test('no two parts share a face one can see: there they would flicker', () => {
+    interface Part {
+        shape: string;
+        x: number;
+        z: number;
+        w: number;
+        d: number;
+        y: number;
+        h: number;
+        color: string;
+        top?: string;
+        axis?: string;
+        rot?: number;
+        glow?: boolean;
+        screen?: boolean;
+    }
+    type Side = 'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1';
+    type Faces = Record<Side, number> & { flat: Side[] };
+    const EPS = 0.0004;
+    /** The six sides of a part in metres and which of them are flat faces (none: turned, a loft). */
+    const faces = (p: Part, [W, D, H]: number[]): Faces | null => {
+        if (p.rot) {
+            return null;
+        }
+        const y0 = p.y * H;
+        const y1 = Math.min(H, (p.y + p.h) * H);
+        if (p.shape === 'box') {
+            const [x, z] = [p.x * W, p.z * D];
+            const [w, d] = [(p.w * W) / 2, (p.d * D) / 2];
+            return { x0: x - w, x1: x + w, y0, y1, z0: z - d, z1: z + d, flat: ['x0', 'x1', 'y0', 'y1', 'z0', 'z1'] };
+        }
+        if (p.shape !== 'cyl') {
+            return null;
+        }
+        const axis = p.axis ?? 'y';
+        if (axis === 'y') {
+            const r = Math.min(p.w * W, p.d * D) / 2;
+            return { x0: p.x * W - r, x1: p.x * W + r, y0, y1, z0: p.z * D - r, z1: p.z * D + r, flat: ['y0', 'y1'] };
+        }
+        if (axis === 'z') {
+            const r = (p.w * W) / 2;
+            const d = (p.d * D) / 2;
+            return { x0: p.x * W - r, x1: p.x * W + r, y0, y1, z0: p.z * D - d, z1: p.z * D + d, flat: ['z0', 'z1'] };
+        }
+        const r = (p.d * D) / 2;
+        const w = (p.w * W) / 2;
+        return { x0: p.x * W - w, x1: p.x * W + w, y0, y1, z0: p.z * D - r, z1: p.z * D + r, flat: ['x0', 'x1'] };
+    };
+    const across: Record<string, [string, string]> = { x: ['y', 'z'], y: ['x', 'z'], z: ['x', 'y'] };
+    const shared: string[] = [];
+    for (const pack of file.packs) {
+        for (const item of pack.items) {
+            const size = item.size as number[];
+            const parts = item.parts as Part[];
+            const all = parts.map(p => faces(p, size));
+            parts.forEach((p, i) => {
+                parts.slice(i + 1).forEach((q, k) => {
+                    const a = all[i];
+                    const b = all[i + 1 + k];
+                    const alike = p.color === q.color && (p.top ?? '') === (q.top ?? '') && !p.glow === !q.glow && !p.screen === !q.screen;
+                    if (!a || !b || alike) {
+                        return;
+                    }
+                    for (const f of a.flat.filter(s => b.flat.includes(s))) {
+                        // never seen: the bottom on the floor, the back at the wall, the top at the ceiling
+                        const hidden =
+                            (f === 'y0' && a.y0 < EPS && item.mount !== 'wall' && item.mount !== 'ceiling') ||
+                            (f === 'z0' && item.mount === 'wall' && a.z0 < -size[1] / 2 + EPS) ||
+                            (f === 'y1' && item.mount === 'ceiling' && a.y1 > size[2] - EPS);
+                        const overlap = across[f[0]].every(o => {
+                            const [lo, hi] = [`${o}0` as Side, `${o}1` as Side];
+                            return Math.min(a[hi], b[hi]) - Math.max(a[lo], b[lo]) > 0.003;
+                        });
+                        if (!hidden && overlap && Math.abs(a[f] - b[f]) < EPS) {
+                            shared.push(`${pack.id}:${String(item.id)} ${f}`);
+                        }
+                    }
+                });
+            });
+        }
+    }
+    assert.deepEqual([...new Set(shared)], []);
+});
