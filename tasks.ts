@@ -696,6 +696,62 @@ function drapedModules(name: string, code: string): string {
     return code;
 }
 
+/**
+ * A solar field never has more modules than the editor's form takes (frontend/vendor-ext/solar-limits.ts): "Fläche
+ * füllen" on the ground, which has no edges, made 69260 modules and the browser hung on every load of the plan. The
+ * button is off there, and a field saved that way is drawn and counted within the limits, so it can be repaired.
+ */
+function solarFieldLimits(name: string, code: string): string {
+    const limits = `${root}/frontend/vendor-ext/solar-limits.ts`;
+    const imports = `import { fieldCols as fp3dFieldCols, fieldRows as fp3dFieldRows } from "${limits}";\n`;
+    if (name === 'solar.ts') {
+        code = replaceRequired(
+            code,
+            '  return Array.from({ length: Math.max(1, f.rows) }, () => Math.max(1, f.cols));',
+            '  return Array.from({ length: fp3dFieldRows(f.rows) }, () => fp3dFieldCols(f.cols));',
+            'solar field limits: modules drawn',
+        );
+        return (
+            imports +
+            replaceRequired(
+                code,
+                '  f.cols = Math.max(1, Math.floor((b - a - 2 * margin + MODULE_GAP) / (mw + MODULE_GAP)));',
+                '  f.cols = fp3dFieldCols(Math.floor((b - a - 2 * margin + MODULE_GAP) / (mw + MODULE_GAP)));',
+                'solar field limits: fill face',
+            )
+        );
+    }
+    if (name === 'energy.ts') {
+        return (
+            imports +
+            replaceRequired(
+                code,
+                '  return Math.max(1, f.rows * f.cols - (f.skip?.length ?? 0));',
+                '  return Math.max(1, fp3dFieldRows(f.rows) * fp3dFieldCols(f.cols) - (f.skip?.length ?? 0));',
+                'solar field limits: modules counted',
+            )
+        );
+    }
+    if (name === 'components/editor.ts') {
+        code = replaceRequired(
+            code,
+            '.value=${f.layout?.length ? f.layout.join(", ") : String(f.cols)}',
+            '.value=${f.layout?.length ? f.layout.join(", ") : String(fp3dFieldCols(f.cols))}',
+            'solar field limits: form',
+        );
+        return (
+            imports +
+            replaceRequired(
+                code,
+                '?disabled=${!face} @click=${() => face && set({ ...proposeField(face, f.id), portrait: f.portrait })}>${this.t("solar_fit")}',
+                '?disabled=${!face || face.unbounded} @click=${() => face && !face.unbounded && set({ ...proposeField(face, f.id), portrait: f.portrait })}>${this.t("solar_fit")}',
+                'solar field limits: no fill on the ground',
+            )
+        );
+    }
+    return code;
+}
+
 /** The power of every solar field written on its modules (frontend/vendor-ext/solar-text.ts). */
 function solarText(name: string, code: string): string {
     if (name === 'components/view3d.ts') {
@@ -18667,6 +18723,7 @@ const patches: Plugin = {
         code = projectKeys(name, code);
         code = steepFrames(name, code);
         code = drapedModules(name, code);
+        code = solarFieldLimits(name, code);
         code = cameraCockpit(name, code);
         code = carCards(name, code);
         code = phoneView(name, code);
