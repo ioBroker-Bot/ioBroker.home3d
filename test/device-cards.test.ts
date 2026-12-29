@@ -987,8 +987,10 @@ test('a floor at the same height hangs on the station, a pack radiator gets a br
     // a towel radiator from a pack gets its branch like the built-in one
     const pack = lines([{ id: 'eg', elevation: 0, rooms, furniture: [station, { id: 'rp', type: 'pack:home3d.bath:towel_radiator', x: 1, z: 1 }] }]).filter(l => l.views === 'floor');
     assert.equal(pack.length, 2);
-    // every line keeps the pipe look, so that its floor view holds and it shows without the energy switch
-    assert.ok(lines([{ id: 'eg', elevation: 0, rooms, furniture: [station, { id: 'rp', type: 'radiator', x: 1, z: 1 }] }]).every(l => l.look === 'pipe'));
+    // every line keeps the pipe look, so that its floor view holds and it shows without the energy switch - and every
+    // line carries the toggle, so that the display menu's switch "Heating pipes" takes them all away, nothing else
+    const all = lines([{ id: 'eg', elevation: 0, rooms, furniture: [station, { id: 'rp', type: 'radiator', x: 1, z: 1 }] }]) as (Line & { toggle?: string })[];
+    assert.ok(all.every(l => l.look === 'pipe' && l.toggle === 'heat_pipes'));
     // two stations: the pipes in the house are drawn once, the street's pipes for both
     const two = lines([
         { id: 'eg', elevation: 0, rooms, furniture: [station, second] },

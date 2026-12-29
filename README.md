@@ -239,6 +239,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 ### **WORK IN PROGRESS**
 
 - (ticaki) A passage across a corner on a straight wall (where the slope of its top changes) no longer shows a thin sheet of wall in the gap.
+- (tt-tom17) District heating: a switch of its own for the heating pipes in the display menu ("Heating pipes"), kept in the browser like the energy cables' switch; the pipes to the street and inside the house go away together, the pool's pipes stay.
 - (bluefox) Robot vacuum map: "Align automatically" also finds the map's size, within 8 % of the size set in the form. A robot's map is often a few per cent off (98 % on a Qrevo Curv); laid at the wrong size it lay some 10 cm off.
 - (ticaki) Sunlight: the sun also shines in through a passage (opening without a door) in an outer wall and, with "Sunlight on walls and doors too", through an outer door that stands open, past its leaf. In "Homely real" both let the daylight in too.
 - (ticaki) Sunlight on walls and doors no longer stays away for a while after a door or a blind has moved.

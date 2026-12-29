@@ -2758,5 +2758,7 @@
  "seek_empty": "V pláne zatiaľ nie je žiadny nábytok ani zariadenie.",
  "seek_more": "Ďalších {n}, hľadanie ich zúži.",
  "furn_media_shaft": "Inštalačná šachta",
- "picture_state_pick": "Vybrať dátový bod v ioBroker"
+ "picture_state_pick": "Vybrať dátový bod v ioBroker",
+ "heat_pipes_short": "Vykurovacie rúry",
+ "heat_pipes_hint": "Rúry diaľkového vykurovania: k ulici a v dome k radiátorom"
 }

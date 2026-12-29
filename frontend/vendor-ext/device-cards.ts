@@ -2369,7 +2369,8 @@ export function deviceFields(host: DeviceHost, item: DeviceItem): unknown[] {
  * What a transfer station adds to the scene: the badge over it with the heat it takes right now (a tap opens its
  * card, like the badges of the house's own devices), and its connection to the street — two pipes in the ground,
  * the flow red towards the house and the return blue away from it, the light running with the flow rate the meter
- * reports. The pipes need a floor whose rooms the plan knows; the badge does not.
+ * reports. Every line carries `toggle: "heat_pipes"`: the display menu's switch takes them all away. The pipes need a
+ * floor whose rooms the plan knows; the badge does not.
  */
 export function districtScene(host: DeviceHost): unknown[] {
     const out: unknown[] = [];
@@ -2479,6 +2480,7 @@ export function districtScene(host: DeviceHost): unknown[] {
                         width: 1.5,
                         look: 'pipe',
                         views: 'floor',
+                        toggle: 'heat_pipes',
                     });
                 };
                 for (const fl of floors) {
@@ -2575,6 +2577,7 @@ export function districtScene(host: DeviceHost): unknown[] {
                     flow,
                     width: 2,
                     look: 'pipe',
+                    toggle: 'heat_pipes',
                 },
                 {
                     kind: 'line',
@@ -2584,6 +2587,7 @@ export function districtScene(host: DeviceHost): unknown[] {
                     flow,
                     width: 2,
                     look: 'pipe',
+                    toggle: 'heat_pipes',
                 },
             );
         }

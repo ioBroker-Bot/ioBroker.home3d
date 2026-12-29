@@ -213,7 +213,7 @@ test('the names of the furniture are in the vendor language files', () => {
     // every file of the folder, so that a new language cannot miss them
     const FILES = readdirSync('frontend/public/vendor/lang').filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
     assert.ok(FILES.length >= 19, `only ${FILES.length} language files`);
-    const KEYS = ['furn_heat_transfer', 'furn_heat_point', 'furn_media_shaft', 'heat_route_flow', 'heat_route_return'];
+    const KEYS = ['furn_heat_transfer', 'furn_heat_point', 'furn_media_shaft', 'heat_route_flow', 'heat_route_return', 'heat_pipes_short', 'heat_pipes_hint'];
     for (const code of FILES) {
         const table = JSON.parse(readFileSync(`frontend/public/vendor/lang/${code}.json`, 'utf8')) as Record<
             string,

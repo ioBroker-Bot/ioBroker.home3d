@@ -2758,5 +2758,7 @@
  "seek_empty": "平面图中还没有家具或设备。",
  "seek_more": "还有 {n} 项，搜索可缩小范围。",
  "furn_media_shaft": "管道井",
- "picture_state_pick": "在 ioBroker 中选择数据点"
+ "picture_state_pick": "在 ioBroker 中选择数据点",
+ "heat_pipes_short": "供暖管道",
+ "heat_pipes_hint": "区域供热管道：通往街道以及屋内通往散热器"
 }
