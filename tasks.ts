@@ -10172,7 +10172,8 @@ function districtHeating(name: string, code: string): string {
 /**
  * A switch of its own for the heating pipes in the display menu, kept in the browser like the energy cables' switch
  * (localStorage `home3d.heat_pipes`, on by default): a module marks a line with `toggle: "heat_pipes"` and the view
- * leaves it out while the switch is off. The pool's pipes and every other module line stay as they are.
+ * leaves it out while the switch is off. The pool's pipes and every other module line stay as they are. The chip shows
+ * only in a plan with a transfer station; switching redraws the lines at once.
  */
 function heatPipesSwitch(name: string, code: string): string {
     if (name === 'modules.ts') {
@@ -10215,17 +10216,19 @@ function heatPipesSwitch(name: string, code: string): string {
             [
                 '            ${this.t("weather_short")}',
                 '          </button>` : nothing}',
-                '          <button',
-                '            class="fp3d-chip"',
-                '            aria-pressed=${this._heatPipes}',
-                '            title=${this.t("heat_pipes_hint")}',
-                '            @click=${() => {',
-                '              this._heatPipes = !this._heatPipes;',
-                '              prefs.set("heat_pipes", this._heatPipes ? "1" : "0");',
-                '            }}',
-                '          >',
-                '            ${this.t("heat_pipes_short")}',
-                '          </button>',
+                '          ${b.floors.some((f) => f.furniture.some((x) => x.type === "heat_transfer"))',
+                '            ? html`<button',
+                '                class="fp3d-chip"',
+                '                aria-pressed=${this._heatPipes}',
+                '                title=${this.t("heat_pipes_hint")}',
+                '                @click=${() => {',
+                '                  this._heatPipes = !this._heatPipes;',
+                '                  prefs.set("heat_pipes", this._heatPipes ? "1" : "0");',
+                '                }}',
+                '              >',
+                '                ${this.t("heat_pipes_short")}',
+                '              </button>`',
+                '            : nothing}',
             ].join('\n'),
             'heat pipes switch: chip in the display menu',
         );
@@ -10254,6 +10257,15 @@ function heatPipesSwitch(name: string, code: string): string {
             '    const lines = this.scene.filter((p): p is Extract<ScenePiece, { kind: "line" }> => p.kind === "line");',
             '    const lines = this.scene.filter((p): p is Extract<ScenePiece, { kind: "line" }> => p.kind === "line" && (p.toggle !== "heat_pipes" || this.heatPipes !== false));',
             'heat pipes switch: lines left out',
+        );
+        // the lines are laid out in syncDevices, which runs on a change of the states: the switch alone must run it too
+        const forced =
+            '    const forced = ["building", "markerMode", "heatMode", "flows", "alerts", "dimmed"].some((k) => changed.has(k)) || (this.markerMode === "room" && changed.has("roomId"));\n';
+        code = replaceRequired(
+            code,
+            forced,
+            `${forced}    if (changed.has("heatPipes") && !forced && this.viewer && this.building && this.hass) this.syncDevices(true);\n`,
+            'heat pipes switch: drawn again',
         );
     }
     if (name === 'i18n.ts') {

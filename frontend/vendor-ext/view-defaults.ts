@@ -30,6 +30,7 @@ export const VIEW_KEYS = [
     'weather',
     'thumbs_compact',
     'flows',
+    'heat_pipes',
     'holos',
 ] as const;
 
