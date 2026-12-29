@@ -238,6 +238,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 -->
 ### **WORK IN PROGRESS**
 
+- (ticaki) A passage across a corner on a straight wall (where the slope of its top changes) no longer shows a thin sheet of wall in the gap.
 - (bluefox) Robot vacuum map: "Align automatically" also finds the map's size, within 8 % of the size set in the form. A robot's map is often a few per cent off (98 % on a Qrevo Curv); laid at the wrong size it lay some 10 cm off.
 
 ### 0.30.0 (2026-12-28)
