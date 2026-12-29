@@ -7286,6 +7286,122 @@ function parkingTimeTravel(name: string, code: string): string {
 }
 
 /**
+ * Robot vacuums in the time travel (robot-past.ts): the position converted from the robot's own map comes from the
+ * history of its state instead of the live one, a robot whose datapoint is found by name is fetched too, and the numbers
+ * of a Dreame or Roborock make events ("started", "done") and the trail through the rooms like words. Patched after
+ * robotMore, robotPosition and parkingTimeTravel.
+ */
+function robotTimeTravel(name: string, code: string): string {
+    const file = `${root}/frontend/vendor-ext/robot-past.ts`;
+    if (name === 'timetravel/types.ts') {
+        return replaceRequired(
+            code,
+            '  furniture: [string, FurnitureLinks][];\n',
+            `  furniture: [string, FurnitureLinks][];\n  /** The robot vacuums' datapoints, each with what reads its states in words. */\n  robots?: import("${file}").Robots;\n`,
+            'robot time travel: spec',
+        );
+    }
+    if (name === 'timetravel/classify.ts') {
+        return replaceRequired(
+            code,
+            '  for (const id of appliancePower(hass, building, spec).keys()) set(id, "washer");\n',
+            '  for (const id of spec.robots?.keys() ?? []) set(id, "robot");\n  for (const id of appliancePower(hass, building, spec).keys()) set(id, "washer");\n',
+            'robot time travel: role',
+        );
+    }
+    if (name === 'timetravel/entry.ts') {
+        code = `import { robotTimeline as fp3dRobotTimeline, robotTrack as fp3dRobotTrack, withRobots as fp3dWithRobots } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    this.live = opts.live;\n    this.startStates = opts.live.states;\n',
+            '    this.live = fp3dWithRobots(opts.live, opts.spec.entities);\n    this.startStates = this.live.states;\n',
+            'robot time travel: start',
+        );
+        code = replaceRequired(
+            code,
+            '    this.live = hass;\n    setZone(zoneOf(hass));\n',
+            '    hass = fp3dWithRobots(hass, this.opts.spec.entities);\n    this.live = hass;\n    setZone(zoneOf(hass));\n',
+            'robot time travel: live',
+        );
+        code = replaceRequired(
+            code,
+            'robotRun(session.timeline.tracks.get(vacuum), ',
+            'robotRun(fp3dRobotTrack(session.timeline.tracks.get(vacuum), session.opts.spec.robots?.get(vacuum)), ',
+            'robot time travel: trail',
+        );
+        return replaceRequired(
+            code,
+            'findEvents({ timeline, roles',
+            'findEvents({ timeline: fp3dRobotTimeline(timeline, spec.robots), roles',
+            'robot time travel: events',
+        );
+    }
+    if (name === 'timetravel/replay-hass.ts') {
+        code = `import { robotsOf as fp3dRobotsOf } from "${file}";\n${code}`;
+        // the live position changes every second while the robot cleans: no other context
+        code = replaceRequired(
+            code,
+            'if (k !== "states" && now[k] !== was[k]) return false;',
+            'if (k !== "states" && k !== "home3d_robots" && now[k] !== was[k]) return false;',
+            'robot time travel: same context',
+        );
+        return replaceRequired(
+            code,
+            '    this.hass = readOnlyHass(this.live!, this.states);\n',
+            [
+                '    const fp3dBefore = (this.hass as { home3d_robots?: Record<string, string> } | null)?.home3d_robots;',
+                '    this.hass = readOnlyHass(this.live!, this.states);',
+                '    (this.hass as { home3d_robots?: Record<string, string> }).home3d_robots = fp3dRobotsOf(this.states, fp3dBefore);',
+                '',
+            ].join('\n'),
+            'robot time travel: positions then',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code =
+            `import { deviceLink as fp3dRobotLink, robotRun as fp3dRobotRun } from "${root}/frontend/vendor-ext/device-cards.ts";\n` +
+            `import { robotPastId as fp3dRobotPastId } from "${file}";\n${code}`;
+        code = replaceRequired(
+            code,
+            '    return { entities, openings: [...openings], furniture: [...furniture],',
+            [
+                '    // the robot vacuums: their datapoint (also one found by name), battery and position converted from their map',
+                '    const robots = new Map<string, (states: string[]) => string[]>();',
+                '    const fp3dMore: string[] = [];',
+                '    for (const fl of b.floors)',
+                '      for (const f of fl.furniture) {',
+                '        if (!isRobotVacuum(f.type)) continue;',
+                '        const main = furniture.get(f.id)?.entity ?? fp3dDeviceMain(hass, f);',
+                '        if (main) {',
+                '          const st = hass.states[main];',
+                '          robots.set(main, (states) => fp3dRobotRun(states, st));',
+                '          fp3dMore.push(main);',
+                '        }',
+                '        const battery = fp3dRobotLink(hass, f, "battery");',
+                '        if (battery) fp3dMore.push(battery);',
+                '        if (f.robot_map) fp3dMore.push(fp3dRobotPastId(this.planId ?? MAIN_PLAN, f.id));',
+                '      }',
+                '    return { entities: [...new Set([...fp3dMore, ...entities])], robots, openings: [...openings], furniture: [...furniture],',
+            ].join('\n'),
+            'robot time travel: fetched',
+        );
+        code = replaceRequired(
+            code,
+            '        const entity = this.furnitureLinks?.get(f.id)?.entity ?? null;\n        if (!entity) continue;\n        const names = r.robotRooms(',
+            '        const entity = this.furnitureLinks?.get(f.id)?.entity ?? fp3dDeviceMain(hass, f);\n        if (!entity) continue;\n        const names = r.robotRooms(',
+            'robot time travel: trail of a robot found by name',
+        );
+        return replaceRequired(
+            code,
+            'floorId: spot?.floorId ?? floor.id, spot, rest,',
+            'floorId: spot?.floorId ?? floor.id, spot: spot && this.replay ? { ...spot, past: true } : spot, rest,',
+            'robot time travel: fast ways',
+        );
+    }
+    return code;
+}
+
+/**
  * Several projects (frontend/projects.ts): what this browser keeps of a floor plan is kept per project, since plan IDs
  * (`main`) repeat in every project: the unsaved edits (draft) and the plan last shown. The default project keeps the keys
  * it always had (frontend/vendor-ext/project-key.ts). The editor's "Kiosk ↗" opens the plan in the open project.
@@ -18882,6 +18998,7 @@ const patches: Plugin = {
         code = gasBottle(name, code);
         code = vaneEntries(name, code);
         code = parkingTimeTravel(name, code);
+        code = robotTimeTravel(name, code);
         code = fixedDialogHeads(name, code);
         code = noLocate(name, code);
         code = showFromIoBroker(name, code);

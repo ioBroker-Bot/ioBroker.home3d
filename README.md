@@ -155,6 +155,10 @@ position is a little off.
 
 A position that names another plan is ignored. Without a valid position the robot moves as it does without the datapoint.
 
+The time travel shows the robot where it was if its position is recorded: enable the history (or the recorder) for the
+position datapoint, or, when the robot's own map is aligned with the plan, for `home3d.0.robots.<project>.<plan>.<dock>`.
+Without a recorded position it drives its lanes. The robot's state has to be recorded in either case.
+
 ### The station of a robot vacuum
 
 A robot vacuum is a flat charging dock or a tall station that empties the robot and washes its mop. In the editor,
@@ -236,6 +240,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (bluefox) Time travel: robot vacuums are shown as they were. A robot whose own map is aligned with the plan (Dreame, Roborock) stood where it is now; its position comes from the history of `home3d.0.robots.…` if that is recorded, else it drives its lanes. A robot whose datapoint was found by its name is replayed too, and the state numbers of a Dreame or Roborock give the events "started" and "done" and the trail through the rooms.
+
 ### 0.31.0 (2026-12-29)
 
 - (ticaki) A passage across a corner on a straight wall (where the slope of its top changes) no longer shows a thin sheet of wall in the gap.

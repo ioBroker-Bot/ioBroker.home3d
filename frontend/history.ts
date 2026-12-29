@@ -8,6 +8,7 @@ import { transformed } from './entities.js';
 import type { Mapping, StateObject } from './model.js';
 import { moonAttributes } from './moon.js';
 import { sunAt } from './sun.js';
+import { robotPastKey, thinPositions } from './vendor-ext/robot-past.js';
 
 /** One row as the 3D frontend expects it (minimal response): state and time of the last update in seconds. */
 export interface HistoryRow {
@@ -133,6 +134,8 @@ const BASE = { from: false, ack: false, q: false, addId: false, ignoreNull: true
  * charge of a battery) has more in a day, and the means would end where the limit cut.
  */
 const RAW_LIMIT = 200_000;
+/** A robot's position comes every second or two while it cleans: so many of a day are read, then thinned out. */
+const POSITION_ROWS = 40_000;
 
 /** The rows of one device from start to end (ms), beginning with the value it had at the start. */
 async function rowsOf(io: HistoryAccess, src: Source, start: number, end: number, raw: boolean): Promise<HistoryRow[]> {
@@ -155,7 +158,11 @@ async function rowsOf(io: HistoryAccess, src: Source, start: number, end: number
             end,
             ...(numeric && !raw && end - start > RAW_UP_TO
                 ? { aggregate: 'minmax', count: MAX_POINTS, limit: RAW_LIMIT }
-                : { aggregate: 'none', count: numeric ? MAX_POINTS * 4 : 5000, returnNewestEntries: true }),
+                : {
+                      aggregate: 'none',
+                      count: robotPastKey(m.entity_id) ? POSITION_ROWS : numeric ? MAX_POINTS * 4 : 5000,
+                      returnNewestEntries: true,
+                  }),
         }),
     ]);
     const rows: HistoryRow[] = [];
@@ -408,7 +415,8 @@ export async function timeTravelHistory(
         sources(io, mappings, entityIds, preferred),
         sources(io, mappings, statIds, preferred),
     ]);
-    const put = (src: Source, rows: HistoryRow[]): void => {
+    const put = (src: Source, all: HistoryRow[]): void => {
+        const rows = robotPastKey(src.m.entity_id) ? thinPositions(all) : all;
         if (rows.length) {
             day.entities[src.m.entity_id] = wire(
                 rows.map(r => ({ t: r.lu, value: r.s })),

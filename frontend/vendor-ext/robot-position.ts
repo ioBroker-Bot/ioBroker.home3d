@@ -36,6 +36,8 @@ export interface RobotSpot {
     floorId: string;
     pos: Vec2;
     heading: number | null;
+    /** Replayed by the time travel, which runs many times faster than the robot. */
+    past?: boolean;
 }
 
 /** A robot on its way from one reported position to the next (times in ms). */
@@ -90,6 +92,8 @@ const MAX_MS = 5000;
 const TURN_MS = 500;
 /** No robot drives faster (m/s): it was carried or positions are missing, so it appears at its new place. */
 const MAX_SPEED = 1.5;
+/** In the time travel a way up to this long (m) between two moments is driven, a longer one is a jump. */
+const PAST_WAY = 4;
 /** On a shorter way (m) the direction is noise. */
 const MIN_WAY = 0.03;
 
@@ -229,7 +233,7 @@ export function glideTo(before: RobotGlide | null, spot: RobotSpot, heading: num
     const dx = spot.pos[0] - from[0];
     const dz = spot.pos[1] - from[1];
     const way = Math.hypot(dx, dz);
-    if (!before || !at || before.floorId !== spot.floorId || way > (MAX_SPEED * ms) / 1000) {
+    if (!before || !at || before.floorId !== spot.floorId || way > (spot.past ? PAST_WAY : (MAX_SPEED * ms) / 1000)) {
         const turned = spot.heading ?? at?.heading ?? heading;
         return {
             floorId: spot.floorId,

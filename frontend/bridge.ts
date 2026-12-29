@@ -216,7 +216,9 @@ const callWS: CallWS = msg => {
             : Promise.resolve();
     }
     if (msg?.type === 'home3d/timetravel/history') {
-        return timeTravelHistory(io, store.data.mappings, msg, place(), preferredHistory());
+        // the robots' converted positions are no mapped devices
+        const mappings = [...store.data.mappings, ...robots.past((msg as { entity_ids?: unknown }).entity_ids)];
+        return timeTravelHistory(io, mappings, msg, place(), preferredHistory());
     }
     return store.call(msg);
 };

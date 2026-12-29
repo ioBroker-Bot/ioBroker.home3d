@@ -16,6 +16,8 @@ import {
     ROBOTS,
     type MapGrid,
 } from './vendor-ext/robot-map.js';
+import { robotPastKey } from './vendor-ext/robot-past.js';
+import type { Mapping } from './model.js';
 
 /** Inflates Dreame's package (zlib's deflate format) with the browser's own stream. */
 async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
@@ -64,6 +66,14 @@ export class RobotPositions {
         }
         const index = await this.io.conn.getState(indexId).catch(() => null);
         return { grid, map: mapIndexOf(grid.kind, index?.val) };
+    }
+
+    /** The states of the robots among the entities the time travel asks for (vendor-ext/robot-past.ts). */
+    past(ids: unknown): Mapping[] {
+        return (Array.isArray(ids) ? ids : []).flatMap(id => {
+            const key = typeof id === 'string' ? robotPastKey(id) : null;
+            return key ? [{ entity_id: id as string, state: this.prefix + key }] : [];
+        });
     }
 
     private take(id: string, value: unknown): void {

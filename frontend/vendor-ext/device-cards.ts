@@ -735,6 +735,27 @@ export function robotState(state: string | undefined): string | undefined {
     return p === 'unknown' ? state : p === 'paused' ? 'idle' : p;
 }
 
+/**
+ * A robot vacuum's states one after another (values of the datapoint `st`) in the words of `vacuumPhase`, for the time
+ * travel: while the station washes the mop or empties the robot in the middle of a run, the run only pauses.
+ */
+export function robotRun(states: readonly string[], st: StateLike | undefined): string[] {
+    let running = false;
+    return states.map(state => {
+        const word = vacuumWord(st ? { ...st, state } : undefined) ?? state;
+        const phase = vacuumPhase(word);
+        if (running && stationBusy(word) && !/dry|trockn/i.test(word)) {
+            return 'paused';
+        }
+        if (phase === 'cleaning' || phase === 'returning') {
+            running = true;
+        } else if (phase === 'docked') {
+            running = false;
+        }
+        return phase === 'unknown' ? word : phase;
+    });
+}
+
 /** The words that name a device of a kind (for links found by name). */
 const KIND_WORD: Record<DeviceKind, RegExp> = {
     pc: /(?!)/,
