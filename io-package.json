@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "home3d",
-    "version": "0.31.0",
+    "version": "0.32.0",
     "titleLang": {
       "en": "3D Home",
       "de": "3D Home",
@@ -29,7 +29,7 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
-      "NEXT": {
+      "0.32.0": {
         "en": "- Time travel: robot vacuums are shown as they were at that moment. A Dreame or Roborock whose own map is aligned with the floor plan stood where it is now; its position comes from the history of \"home3d.0.robots\" if that is recorded, else it drives its simulated lanes.\n- Time travel: a robot vacuum whose datapoint is found by its name is replayed too, and the state numbers of a Dreame or Roborock show \"started\" and \"done\" on the time bar and the trail through the rooms.",
         "de": "- Zeitreise: Saugroboter werden so gezeigt, wie sie in dem Moment waren. Ein Dreame oder Roborock, dessen eigene Karte am Grundriss ausgerichtet ist, stand dort, wo er jetzt ist; seine Position kommt nun aus dem Verlauf von „home3d.0.robots“, wenn er aufgezeichnet wird, sonst fährt er seine simulierten Bahnen.\n- Zeitreise: Auch ein Saugroboter, dessen Datenpunkt über den Namen gefunden wird, wird abgespielt, und die Statusnummern eines Dreame oder Roborock zeigen Start und Ende auf der Zeitleiste und die Spur durch die Räume.",
         "ru": "- «Машина времени»: роботы-пылесосы показаны такими, какими они были в тот момент. Dreame или Roborock, чья собственная карта выровнена по плану, стоял там, где он сейчас; теперь его положение берётся из истории «home3d.0.robots», если она записывается, иначе он ездит по условным дорожкам.\n- «Машина времени»: воспроизводится и робот-пылесос, чья точка данных найдена по имени, а номера состояний Dreame или Roborock показывают начало и конец уборки на шкале времени и след по комнатам.",
@@ -119,19 +119,6 @@
         "pl": "- Edytor: Ustawienia, Znajdź pokazuje wszystkie meble i urządzenia ze wszystkich pięter z ich pomieszczeniem; kliknięcie przenosi tam, zaznacza element i miga wokół niego pomarańczowym pierścieniem.\n- Roboty odkurzające: stan Dreame jest odczytywany według jego własnych kodów; zakończone ładowanie oznacza teraz robota w stacji, mycie, suszenie i opróżnianie powodują miganie światła stacji.",
         "uk": "- Редактор: Налаштування, Знайти показує всі меблі та пристрої на всіх поверхах з їхньою кімнатою; клацання переходить туди, виділяє предмет і блимає навколо нього помаранчевим кільцем.\n- Роботи-пилососи: стан Dreame читається за його власними кодами; завершене заряджання тепер означає «на базі», миття, сушіння та спорожнення змушують блимати світло станції.",
         "zh-cn": "- 编辑器：设置中的“查找”列出所有楼层的全部家具和设备及其所在房间；点击即可跳转，选中该物品并在其周围闪烁橙色圆环。\n- 扫地机器人：Dreame 的状态按其自身的代码读取；充电完成现在视为在底座，清洗、烘干和集尘会让基站灯闪烁。"
-      },
-      "0.25.0": {
-        "en": "- Robot vacuums: the map of a Dreame (adapter dreame with Get Map switched on) can be aligned with the floor plan at its dock like that of a Roborock; the instance converts its positions into the plan, on the floor the robot was on while aligning.",
-        "de": "- Saugroboter: Die Karte eines Dreame (Adapter dreame mit eingeschaltetem Get Map) lässt sich am Dock wie die eines Roborock mit dem Grundriss ausrichten; die Instanz rechnet seine Positionen in den Grundriss um, auf der Etage, auf der der Roboter beim Ausrichten war.",
-        "ru": "- Роботы-пылесосы: карту Dreame (адаптер dreame с включённым Get Map) можно выровнять с планом у дока так же, как карту Roborock; экземпляр пересчитывает его положения в план на том этаже, где робот был при выравнивании.",
-        "pt": "- Robôs aspiradores: o mapa de um Dreame (adaptador dreame com Get Map ativado) pode ser alinhado com a planta na sua base, tal como o de um Roborock; a instância converte as suas posições para a planta, no piso em que o robô estava durante o alinhamento.",
-        "nl": "- Robotstofzuigers: de kaart van een Dreame (adapter dreame met Get Map ingeschakeld) kan bij zijn dock net als die van een Roborock op de plattegrond worden uitgelijnd; de instantie rekent zijn posities om naar de plattegrond, op de verdieping waar de robot tijdens het uitlijnen was.",
-        "fr": "- Robots aspirateurs : la carte d’un Dreame (adaptateur dreame avec Get Map activé) peut être alignée sur le plan à sa station comme celle d’un Roborock ; l’instance convertit ses positions dans le plan, à l’étage où se trouvait le robot pendant l’alignement.",
-        "it": "- Robot aspirapolvere: la mappa di un Dreame (adattatore dreame con Get Map attivo) si può allineare con la planimetria alla sua base come quella di un Roborock; l’istanza converte le sue posizioni nella planimetria, al piano su cui si trovava il robot durante l’allineamento.",
-        "es": "- Robots aspiradores: el mapa de un Dreame (adaptador dreame con Get Map activado) se puede alinear con el plano en su base como el de un Roborock; la instancia convierte sus posiciones al plano, en la planta en la que estaba el robot al alinearlo.",
-        "pl": "- Roboty odkurzające: mapę Dreame (adapter dreame z włączonym Get Map) można wyrównać z planem przy jego stacji tak jak mapę Roborocka; instancja przelicza jego pozycje na plan, na piętrze, na którym robot był podczas wyrównywania.",
-        "uk": "- Роботи-пилососи: карту Dreame (адаптер dreame з увімкненим Get Map) можна вирівняти з планом біля дока так само, як карту Roborock; екземпляр перераховує його положення в план на тому поверсі, де робот був під час вирівнювання.",
-        "zh-cn": "- 扫地机器人：Dreame 的地图（dreame 适配器，需开启 Get Map）可以像 Roborock 一样在其底座处与平面图对齐；实例会把它的位置换算到平面图中，适用于对齐时机器人所在的楼层。"
       }
     },
     "authors": [

@@ -240,7 +240,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.32.0 (2026-12-29)
 
 - (bluefox) Time travel: robot vacuums are shown as they were. A robot whose own map is aligned with the plan (Dreame, Roborock) stood where it is now; its position comes from the history of `home3d.0.robots.…` if that is recorded, else it drives its lanes. A robot whose datapoint was found by its name is replayed too, and the state numbers of a Dreame or Roborock give the events "started" and "done" and the trail through the rooms.
 
@@ -279,11 +279,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) Sunlight through windows and roof windows also falls on walls and doors and through open doors into the next room, and through the sidelights of a front door; a low sun, whose light meets a wall before it reaches the floor, showed nothing before. "Sunlight on walls and doors too" in the settings switches it off; on the tablet level it stays off, and on a boat with a compass it is off until switched on there.
 - (ticaki) The patches of sunlight on the floor end in a straight line at the walls; before, their edges there were stepped.
 - (ticaki) Editor, ⚙ Settings → Weather & warnings: a light sensor outside (lx, lux or W/m²), e.g. of a weather station, says how strongly the sun shines through the windows. Without one the clouds of the weather entity decide, as before.
-
-### 0.27.0 (2026-12-26)
-
-- (bluefox) Editor: every datapoint field of a glass card (start, pause, battery, the rooms of a robot vacuum …) and of the other modules has the button "ioBroker …", which chooses the datapoint in the object browser and connects it at once
-- (bluefox) Robot vacuums: a Dreame cleans a single room from its glass card; its room's checkbox chosen at "Clean room" becomes a button that selects the map, ticks only this room and starts
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
