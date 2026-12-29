@@ -18294,6 +18294,23 @@ function wallLightForms(name: string, code: string): string {
 }
 
 /**
+ * An opening flush with the end of a wall that goes on straight (wall-sliver.ts): the piece of the wall left there has
+ * no width, and it stood in the passage as a thin sheet.
+ */
+function wallSlivers(name: string, code: string): string {
+    if (name === 'viewer/build.ts') {
+        code = `import { isSliver as fp3dIsSliver } from "${root}/frontend/vendor-ext/wall-sliver.ts";\n${code}`;
+        code = replaceRequired(
+            code,
+            '      if (poly.length < 3) continue;\n      // the faces between two steps',
+            '      if (poly.length < 3 || fp3dIsSliver(poly)) continue;\n      // the faces between two steps',
+            'wall slivers',
+        );
+    }
+    return code;
+}
+
+/**
  * Own styles of the 3D view: "Puppenhaus" (see-through walls in their own colour), "Comic" (hard light steps, inked
  * outlines) and "Gouache" (painted). The screen-space part is frontend/vendor-ext/post.ts.
  */
@@ -18764,6 +18781,7 @@ const patches: Plugin = {
         code = findItems(name, code);
         code = pickEntities(name, code);
         code = wallLightForms(name, code);
+        code = wallSlivers(name, code);
         if (name === 'viewer/viewer3d.ts') {
             // a pin made after the selection (e.g. when the 3D view beside the editor opens) is marked too
             code = replaceRequired(
