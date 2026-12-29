@@ -236,7 +236,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.31.0 (2026-12-29)
 
 - (ticaki) A passage across a corner on a straight wall (where the slope of its top changes) no longer shows a thin sheet of wall in the gap.
 - (tt-tom17) District heating: a switch of its own for the heating pipes in the display menu ("Heating pipes"), kept in the browser like the energy cables' switch; the pipes to the street and inside the house go away together, the pool's pipes stay.
@@ -276,11 +276,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 
 - (bluefox) Editor: every datapoint field of a glass card (start, pause, battery, the rooms of a robot vacuum …) and of the other modules has the button "ioBroker …", which chooses the datapoint in the object browser and connects it at once
 - (bluefox) Robot vacuums: a Dreame cleans a single room from its glass card; its room's checkbox chosen at "Clean room" becomes a button that selects the map, ticks only this room and starts
-
-### 0.26.0 (2026-12-26)
-
-- (bluefox) Editor: "⚙ Settings → 📍 Find" lists all furniture and devices of every floor with their room and a search field; a click switches to the floor, selects the piece, brings it to the middle and lets an orange ring blink around it (a robot vacuum under a table is found again)
-- (bluefox) Robot vacuums: the state of a Dreame (`status.state` or `status.status` of the adapter dreame) is read by its own numbers, no longer by those of a Roborock; "charging completed" now counts as docked, washing, drying and emptying let the station light blink
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
