@@ -10169,6 +10169,38 @@ function districtHeating(name: string, code: string): string {
  * only ever asks for the keys it knows. The pipes themselves stay the module's business - it prefers a way laid by
  * hand over the one it works out. Issue #3.
  */
+/**
+ * The light running in a module's solid pipe (look "pipe") was one soft swell every 0.8 m at 38 %: too faint to read
+ * the direction beside the cables' comets. Now a short, bright pulse every 0.4 m, rising steeply and gone at once,
+ * so that the way the water goes shows at a glance (agreed with the maintainer at PR #25).
+ */
+function pipePulse(name: string, code: string): string {
+    if (name === 'viewer/viewer3d.ts') {
+        code = replaceRequired(
+            code,
+            [
+                '        // one soft swell of light every 0.8 m, rising slowly and falling fast: the way the water goes',
+                '        float fp3dPhase = fract((vFlowUv.x - uFlowTime * abs(vFlowSpeed) - vFlowOffset) * 1.25);',
+                '        float fp3dSwell = pow(fp3dPhase, 3.0) * fp3dMoving * fp3dCore;',
+            ].join('\n'),
+            [
+                '        // a short, bright pulse every 0.4 m, rising steeply and gone at once: the way the water goes, readable',
+                '        // beside the comets of the cables',
+                '        float fp3dPhase = fract((vFlowUv.x - uFlowTime * abs(vFlowSpeed) - vFlowOffset) * 2.5);',
+                '        float fp3dSwell = pow(fp3dPhase, 6.0) * fp3dMoving * fp3dCore;',
+            ].join('\n'),
+            'pipe pulse: shape',
+        );
+        code = replaceRequired(
+            code,
+            '        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.97, 0.9), 0.38 * fp3dSwell * fp3dAcross);',
+            '        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.97, 0.9), 0.85 * fp3dSwell * fp3dAcross);',
+            'pipe pulse: brightness',
+        );
+    }
+    return code;
+}
+
 function districtRoutes(name: string, code: string): string {
     const mod = `${root}/frontend/vendor-ext/district-heat.ts`;
     if (name === 'model.ts') {
@@ -18737,6 +18769,7 @@ const patches: Plugin = {
         code = houseNotes(name, code);
         code = districtHeating(name, code);
         code = districtRoutes(name, code);
+        code = pipePulse(name, code);
         code = planCheck(name, code);
         code = planVersions(name, code);
         code = livingArea(name, code);

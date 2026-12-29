@@ -238,6 +238,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 -->
 ### **WORK IN PROGRESS**
 
+- (tt-tom17) Pipes of the modules (district heating, pool): the light running in them is a short, bright pulse every 0.4 m now instead of a faint swell every 0.8 m, so that the direction reads beside the cables' comets.
 - (bluefox) Robot vacuum map: "Align automatically" also finds the map's size, within 8 % of the size set in the form. A robot's map is often a few per cent off (98 % on a Qrevo Curv); laid at the wrong size it lay some 10 cm off.
 
 ### 0.30.0 (2026-12-28)
