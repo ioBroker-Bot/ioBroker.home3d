@@ -236,6 +236,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (bluefox) Robot vacuum map: "Align automatically" also finds the map's size, within 8 % of the size set in the form. A robot's map is often a few per cent off (98 % on a Qrevo Curv); laid at the wrong size it lay some 10 cm off.
+
 ### 0.30.0 (2026-12-28)
 
 - (ticaki) Style "Homely real": a sliding door of glass in an outer wall lets the daylight in, as a door of glass does, and a front door with glass through its panel. No shader warning on Windows (Direct3D) any more.

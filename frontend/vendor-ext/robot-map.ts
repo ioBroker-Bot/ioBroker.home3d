@@ -563,9 +563,13 @@ function roomDirection(rooms: readonly (readonly Vec2[])[]): number {
     return ((a % 90) + 90) % 90;
 }
 
+/** How far `autoAlign` looks for the map's size: this many per cent smaller and larger than the given one, by 1 %. */
+export const SIZE_SEARCH = 8;
+
 /**
  * The map laid onto the rooms of a floor: turned so that its walls run along theirs (four ways round), moved to where
- * the most of it lies in rooms and the least of the rooms stays uncovered. `mirror` and `scale` are taken as given.
+ * the most of it lies in rooms and the least of the rooms stays uncovered, and sized within `SIZE_SEARCH` per cent of
+ * `scale` (a robot's map is often a few per cent off: 98 % on a Qrevo Curv, #20). `mirror` is taken as given.
  * `hint`: a point of the map that belongs to a point of the plan (the charger and the dock); of ways round that cover
  * about as well (a rectangular flat fits turned by 180° too) the one that puts it nearer wins. null without rooms or a map.
  */
@@ -609,10 +613,10 @@ export function autoAlign(
     const roomsAt = [(x0 + x1) / 2, (z0 + z1) / 2];
     const mapAt = few.pts.reduce((m, p) => [m[0] + p[0] / few.pts.length, m[1] + p[1] / few.pts.length], [0, 0]);
 
-    /** The map's cells turned (not yet moved) into the plan: x, z, x, z … */
-    const turned = (set: { pts: Vec2[] }, rot: number): Float64Array => {
+    /** The map's cells turned and sized (not yet moved) into the plan: x, z, x, z … */
+    const turned = (set: { pts: Vec2[] }, rot: number, scale = given.scale): Float64Array => {
         const out = new Float64Array(set.pts.length * 2);
-        const m = { rot, scale: given.scale, mirror: given.mirror, dx: 0, dz: 0 };
+        const m = { rot, scale, mirror: given.mirror, dx: 0, dz: 0 };
         set.pts.forEach((p, i) => {
             const [x, z] = toPlan(p, m);
             out[i * 2] = x;
@@ -620,14 +624,18 @@ export function autoAlign(
         });
         return out;
     };
-    /** The share of map and rooms they have in common (both counted in cells of the mask's size). */
-    const score = (pts: Float64Array, dx: number, dz: number, mask: Mask, weight: number): number => {
+    /**
+     * The share of map and rooms they have in common (both counted in cells of the mask's size). `area`: how much
+     * plan a cell of the map stands for, compared with the given size (the square of the size's ratio), so that a
+     * smaller map does not win only because all of it fits.
+     */
+    const score = (pts: Float64Array, dx: number, dz: number, mask: Mask, weight: number, area = 1): number => {
         let hit = 0;
         for (let i = 0; i < pts.length; i += 2) {
             hit += mask.at(pts[i] + dx, pts[i + 1] + dz);
         }
-        const both = hit * weight;
-        return both / ((pts.length / 2) * weight + mask.count - both);
+        const both = hit * weight * area;
+        return both / ((pts.length / 2) * weight * area + mask.count - both);
     };
 
     const mapDir = mainDirection(all.pts, 0.1);
@@ -667,20 +675,45 @@ export function autoAlign(
     if (!best) {
         return null;
     }
+    // the size: every per cent within SIZE_SEARCH, the map's middle kept where it lies, turned and moved a little
+    const middle = toPlan(mapAt, best.map);
+    let sized: Fit = best;
+    let sizedScore = -1;
+    for (let k = -SIZE_SEARCH; k <= SIZE_SEARCH; k++) {
+        const scale = given.scale * (1 + k / 100);
+        const area = (scale / given.scale) ** 2;
+        for (let d = -2; d <= 2; d++) {
+            const rot = best.map.rot + d * 0.25;
+            const pts = turned(many, rot, scale);
+            const at = toPlan(mapAt, { rot, scale, mirror: given.mirror, dx: 0, dz: 0 });
+            for (let i = -3; i <= 3; i++) {
+                for (let j = -3; j <= 3; j++) {
+                    const dx = middle[0] - at[0] + i * 0.05;
+                    const dz = middle[1] - at[1] + j * 0.05;
+                    const s = score(pts, dx, dz, fine, many.weight, area);
+                    if (s > sizedScore) {
+                        sizedScore = s;
+                        sized = { map: { rot, scale, mirror: given.mirror, dx, dz }, score: s };
+                    }
+                }
+            }
+        }
+    }
     // finer around the best one: a quarter of a degree, five centimetres
-    let top: Fit = best;
+    const area = (sized.map.scale / given.scale) ** 2;
+    let top: Fit = sized;
     let topScore = -1;
     for (let d = -6; d <= 6; d++) {
-        const rot = best.map.rot + d * 0.25;
-        const pts = turned(many, rot);
+        const rot = sized.map.rot + d * 0.25;
+        const pts = turned(many, rot, sized.map.scale);
         for (let i = -6; i <= 6; i++) {
             for (let j = -6; j <= 6; j++) {
-                const dx = best.map.dx + i * 0.05;
-                const dz = best.map.dz + j * 0.05;
-                const s = score(pts, dx, dz, fine, many.weight);
+                const dx = sized.map.dx + i * 0.05;
+                const dz = sized.map.dz + j * 0.05;
+                const s = score(pts, dx, dz, fine, many.weight, area);
                 if (s > topScore) {
                     topScore = s;
-                    top = { map: { ...best.map, rot, dx, dz }, score: s };
+                    top = { map: { ...sized.map, rot, dx, dz }, score: s };
                 }
             }
         }
@@ -690,6 +723,7 @@ export function autoAlign(
         map: {
             ...top.map,
             rot: Math.round(rot * 100) / 100,
+            scale: Math.round(top.map.scale * 10000) / 10000,
             dx: Math.round(top.map.dx * 1000) / 1000,
             dz: Math.round(top.map.dz * 1000) / 1000,
         },

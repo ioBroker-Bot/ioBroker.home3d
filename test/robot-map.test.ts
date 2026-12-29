@@ -20,6 +20,7 @@ import {
     readMapGrid,
     readRobotMap,
     robotKey,
+    SIZE_SEARCH,
     toMap,
     toPlan,
     type RobotMap,
@@ -224,11 +225,29 @@ test('the map is laid onto the rooms by their shape: turned, mirrored and moved 
         assert.ok(Math.hypot(x - p[0], z - p[1]) < 0.12, `${p} lands at ${x}, ${z}`);
     }
     assert.ok(fit.score > 0.85, `covers ${fit.score}`);
+    assert.ok(Math.abs(fit.map.scale - 1) <= 0.01, `sized ${fit.map.scale}`);
     assert.ok(coverage({ floor }, rooms, fit.map) > 0.85);
     // laid wrong it covers little
     assert.ok(coverage({ floor }, rooms, { ...fit.map, dx: fit.map.dx + 3 }) < 0.6);
     assert.equal(autoAlign({ floor, cell: 0.05 }, [], { mirror: true, scale: 1 }), null);
     assert.equal(autoAlign({ floor: floor.slice(0, 5), cell: 0.05 }, rooms, { mirror: true, scale: 1 }), null);
+});
+
+test('a map a few per cent off in size: the size is found too (#20: 98 % on a Qrevo Curv)', () => {
+    const rooms = [rect(0, 0, 5, 4), rect(5, 0, 8, 2.5), rect(0, 4, 3, 7)];
+    for (const scale of [0.97, 1.05]) {
+        const truth = { rot: 203.5, scale, mirror: true, dx: 31, dz: -12 };
+        const floor = mapOf(rooms, truth);
+        const fit = autoAlign({ floor, cell: 0.05 }, rooms, { mirror: true, scale: 1 })!;
+        assert.ok(Math.abs(fit.map.scale - scale) <= 0.006, `sized ${fit.map.scale}, not ${scale}`);
+        for (const p of [[0.5, 0.5], [7.5, 2], [2.5, 6.5]] as Vec2[]) {
+            const [x, z] = toPlan(toMap(p, truth), fit.map);
+            assert.ok(Math.hypot(x - p[0], z - p[1]) < 0.08, `${scale}: ${p} lands at ${x}, ${z}`);
+        }
+        // the form's size is the start: searched within SIZE_SEARCH per cent of it
+        const kept = autoAlign({ floor, cell: 0.05 }, rooms, { mirror: true, scale: scale * 1.2 })!;
+        assert.ok(kept.map.scale >= scale * 1.2 * (1 - SIZE_SEARCH / 100) - 1e-9, `kept ${kept.map.scale}`);
+    }
 });
 
 test('a room that fits either way round: the charger at the dock decides', () => {
