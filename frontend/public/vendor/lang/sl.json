@@ -2758,5 +2758,7 @@
  "seek_empty": "V načrtu še ni pohištva ali naprav.",
  "seek_more": "Še {n}, iskanje jih zoži.",
  "furn_media_shaft": "Instalacijski jašek",
- "picture_state_pick": "Izberi podatkovno točko v ioBrokerju"
+ "picture_state_pick": "Izberi podatkovno točko v ioBrokerju",
+ "heat_pipes_short": "Ogrevalne cevi",
+ "heat_pipes_hint": "Cevi daljinskega ogrevanja: do ulice in v hiši do radiatorjev"
 }

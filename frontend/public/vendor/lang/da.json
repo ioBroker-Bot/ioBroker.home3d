@@ -2758,5 +2758,7 @@
  "seek_empty": "Endnu ingen møbler eller enheder i planen.",
  "seek_more": "{n} mere, en søgning indsnævrer dem.",
  "furn_media_shaft": "Installationsskakt",
- "picture_state_pick": "Vælg et datapunkt i ioBroker"
+ "picture_state_pick": "Vælg et datapunkt i ioBroker",
+ "heat_pipes_short": "Varmerør",
+ "heat_pipes_hint": "Fjernvarmerørene: til gaden og i huset til radiatorerne"
 }

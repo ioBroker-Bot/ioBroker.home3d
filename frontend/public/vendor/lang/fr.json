@@ -2758,5 +2758,7 @@
  "seek_empty": "Aucun meuble ni appareil dans le plan pour l'instant.",
  "seek_more": "{n} de plus, une recherche les réduit.",
  "furn_media_shaft": "Gaine technique",
- "picture_state_pick": "Choisir un point de données dans ioBroker"
+ "picture_state_pick": "Choisir un point de données dans ioBroker",
+ "heat_pipes_short": "Tuyaux de chauffage",
+ "heat_pipes_hint": "Les tuyaux du chauffage urbain : vers la rue et dans la maison jusqu'aux radiateurs"
 }

@@ -2758,5 +2758,7 @@
  "seek_empty": "Ingen møblar eller einingar i planen enno.",
  "seek_more": "{n} til, eit søk snevrar dei inn.",
  "furn_media_shaft": "Teknisk sjakt",
- "picture_state_pick": "Vel eit datapunkt i ioBroker"
+ "picture_state_pick": "Vel eit datapunkt i ioBroker",
+ "heat_pipes_short": "Varmerøyr",
+ "heat_pipes_hint": "Fjernvarmerøyra: til gata og i huset til radiatorane"
 }

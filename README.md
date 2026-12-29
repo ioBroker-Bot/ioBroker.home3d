@@ -238,6 +238,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 -->
 ### **WORK IN PROGRESS**
 
+- (tt-tom17) District heating: a switch of its own for the heating pipes in the display menu ("Heating pipes"), kept in the browser like the energy cables' switch; the pipes to the street and inside the house go away together, the pool's pipes stay.
 - (bluefox) Robot vacuum map: "Align automatically" also finds the map's size, within 8 % of the size set in the form. A robot's map is often a few per cent off (98 % on a Qrevo Curv); laid at the wrong size it lay some 10 cm off.
 
 ### 0.30.0 (2026-12-28)

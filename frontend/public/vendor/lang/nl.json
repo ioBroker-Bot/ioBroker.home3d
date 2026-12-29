@@ -2758,5 +2758,7 @@
  "seek_empty": "Nog geen meubels of apparaten in de plattegrond.",
  "seek_more": "Nog {n}, een zoekopdracht beperkt ze.",
  "furn_media_shaft": "Leidingschacht",
- "picture_state_pick": "Kies een datapunt in ioBroker"
+ "picture_state_pick": "Kies een datapunt in ioBroker",
+ "heat_pipes_short": "Verwarmingsbuizen",
+ "heat_pipes_hint": "De stadsverwarmingsbuizen: naar de straat en in huis naar de radiatoren"
 }

@@ -2758,5 +2758,7 @@
  "seek_empty": "Ainda não há móveis nem dispositivos na planta.",
  "seek_more": "Mais {n}, uma pesquisa reduz a lista.",
  "furn_media_shaft": "Courete técnica",
- "picture_state_pick": "Escolher um ponto de dados no ioBroker"
+ "picture_state_pick": "Escolher um ponto de dados no ioBroker",
+ "heat_pipes_short": "Tubos de aquecimento",
+ "heat_pipes_hint": "Os tubos do aquecimento urbano: para a rua e dentro de casa até aos radiadores"
 }

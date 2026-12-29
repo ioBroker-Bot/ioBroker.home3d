@@ -10169,6 +10169,110 @@ function districtHeating(name: string, code: string): string {
  * only ever asks for the keys it knows. The pipes themselves stay the module's business - it prefers a way laid by
  * hand over the one it works out. Issue #3.
  */
+/**
+ * A switch of its own for the heating pipes in the display menu, kept in the browser like the energy cables' switch
+ * (localStorage `home3d.heat_pipes`, on by default): a module marks a line with `toggle: "heat_pipes"` and the view
+ * leaves it out while the switch is off. The pool's pipes and every other module line stay as they are.
+ */
+function heatPipesSwitch(name: string, code: string): string {
+    if (name === 'modules.ts') {
+        code = replaceRequired(
+            code,
+            '       * (hidden in the house view); "all" (default): always. Applies to the "pipe" look.\n       */\n      views?: "all" | "house" | "floor";',
+            '       * (hidden in the house view); "all" (default): always. Applies to the "pipe" look.\n       */\n      views?: "all" | "house" | "floor";\n      /** Taken away by the display menu\x27s switch "Heating pipes" (kept in the browser as home3d.heat_pipes). */\n      toggle?: "heat_pipes";',
+            'heat pipes switch: line option',
+        );
+    }
+    if (name === 'panel.ts') {
+        code = replaceRequired(
+            code,
+            '    _trail: { state: true },',
+            '    _trail: { state: true },\n    _heatPipes: { state: true },',
+            'heat pipes switch: state',
+        );
+        code = replaceRequired(
+            code,
+            '  private declare _trail: boolean;',
+            '  private declare _trail: boolean;\n  private declare _heatPipes: boolean;',
+            'heat pipes switch: field',
+        );
+        code = replaceRequired(
+            code,
+            '    this._trail = prefs.get("trail") === "1";',
+            '    this._trail = prefs.get("trail") === "1";\n    this._heatPipes = prefs.get("heat_pipes") !== "0";',
+            'heat pipes switch: read',
+        );
+        code = replaceRequired(
+            code,
+            '          ?trail=${this._trail}',
+            '          ?trail=${this._trail}\n          .heatPipes=${this._heatPipes}',
+            'heat pipes switch: handed to the view',
+        );
+        code = replaceRequired(
+            code,
+            // the weather chip as the other patches leave it: without its lock, inside its own condition
+            '            ${this.t("weather_short")}\n          </button>` : nothing}',
+            [
+                '            ${this.t("weather_short")}',
+                '          </button>` : nothing}',
+                '          <button',
+                '            class="fp3d-chip"',
+                '            aria-pressed=${this._heatPipes}',
+                '            title=${this.t("heat_pipes_hint")}',
+                '            @click=${() => {',
+                '              this._heatPipes = !this._heatPipes;',
+                '              prefs.set("heat_pipes", this._heatPipes ? "1" : "0");',
+                '            }}',
+                '          >',
+                '            ${this.t("heat_pipes_short")}',
+                '          </button>',
+            ].join('\n'),
+            'heat pipes switch: chip in the display menu',
+        );
+    }
+    if (name === 'components/view3d.ts') {
+        code = replaceRequired(
+            code,
+            '    roomLabels: { attribute: false },',
+            '    roomLabels: { attribute: false },\n    heatPipes: { attribute: false },',
+            'heat pipes switch: property',
+        );
+        code = replaceRequired(
+            code,
+            '  declare roomLabels: boolean;',
+            '  declare roomLabels: boolean;\n  declare heatPipes: boolean;',
+            'heat pipes switch: declare',
+        );
+        code = replaceRequired(
+            code,
+            '    this.roomLabels = true;',
+            '    this.roomLabels = true;\n    this.heatPipes = true;',
+            'heat pipes switch: default on',
+        );
+        code = replaceRequired(
+            code,
+            '    const lines = this.scene.filter((p): p is Extract<ScenePiece, { kind: "line" }> => p.kind === "line");',
+            '    const lines = this.scene.filter((p): p is Extract<ScenePiece, { kind: "line" }> => p.kind === "line" && (p.toggle !== "heat_pipes" || this.heatPipes !== false));',
+            'heat pipes switch: lines left out',
+        );
+    }
+    if (name === 'i18n.ts') {
+        code = replaceRequired(
+            code,
+            '  weather_short: "Wetter",',
+            '  weather_short: "Wetter",\n  heat_pipes_short: "Heizungsrohre",\n  heat_pipes_hint: "Die Rohre der Fernwärme: zur Straße und im Haus zu den Heizkörpern",',
+            'heat pipes switch de',
+        );
+        code = replaceRequired(
+            code,
+            '  weather_short: "Weather",',
+            '  weather_short: "Weather",\n  heat_pipes_short: "Heating pipes",\n  heat_pipes_hint: "The district heating pipes: to the street and inside the house to the radiators",',
+            'heat pipes switch en',
+        );
+    }
+    return code;
+}
+
 function districtRoutes(name: string, code: string): string {
     const mod = `${root}/frontend/vendor-ext/district-heat.ts`;
     if (name === 'model.ts') {
@@ -18737,6 +18841,7 @@ const patches: Plugin = {
         code = houseNotes(name, code);
         code = districtHeating(name, code);
         code = districtRoutes(name, code);
+        code = heatPipesSwitch(name, code);
         code = planCheck(name, code);
         code = planVersions(name, code);
         code = livingArea(name, code);

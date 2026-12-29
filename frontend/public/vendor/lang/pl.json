@@ -2758,5 +2758,7 @@
  "seek_empty": "Na planie nie ma jeszcze mebli ani urządzeń.",
  "seek_more": "Jeszcze {n}, wyszukiwanie je zawęzi.",
  "furn_media_shaft": "Szacht instalacyjny",
- "picture_state_pick": "Wybierz punkt danych w ioBroker"
+ "picture_state_pick": "Wybierz punkt danych w ioBroker",
+ "heat_pipes_short": "Rury grzewcze",
+ "heat_pipes_hint": "Rury ciepłownicze: do ulicy i w domu do grzejników"
 }
