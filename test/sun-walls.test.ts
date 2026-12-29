@@ -5,6 +5,7 @@ import {
     clearSky,
     doorLeaves,
     isLightSensor,
+    leavesShade,
     roomsBeyond,
     sunOnWalls,
     sunShare,
@@ -245,4 +246,20 @@ test('the leaf of a door with a sidelight stands beside the fixed glass', () => 
     assert.ok(Math.abs(whole.a[0] - 0.02) < 1e-9 && Math.abs(whole.b[0] - 1.58) < 1e-9);
     const [leaf] = doorLeaves({ ...door, leaf: [0.02, 1.07] }, [{ angle: 0, slide: 0 }], false);
     assert.ok(Math.abs(leaf.a[0] - 0.02) < 1e-9 && Math.abs(leaf.b[0] - 1.07) < 1e-9);
+});
+
+test('the leaf of an open outer door covers only its part of the opening', () => {
+    // the door in the wall at z = 0, 1 m wide, its leaf swung out by 90° at x = 0
+    const leaf: SunWall = { a: [0, -0.3], b: [0, -1.3], left: 0.02, right: 0.02, footprint: [], height: 2, bucket: -1 };
+    const square = leavesShade([leaf], sun(15));
+    assert.equal(square([0.5, 1, 0]), false);
+    // the sun from the side of the leaf: its shade reaches part of the opening, the far side stays free
+    const side = leavesShade([leaf], sun(15, -45));
+    assert.equal(side([0.5, 1, 0]), true);
+    assert.equal(side([1.5, 1, 0]), false);
+    // from the other side the leaf is not in the way, and a high sun passes above it
+    assert.equal(leavesShade([leaf], sun(15, 45))([0.5, 1, 0]), false);
+    assert.equal(leavesShade([leaf], sun(70, -45))([0.5, 1, 0]), false);
+    // a leaf inside the room lies behind the opening
+    assert.equal(leavesShade([{ ...leaf, a: [0, 0.1], b: [0, 1.1] }], sun(15, -45))([0.5, 1, 0]), false);
 });

@@ -485,6 +485,27 @@ export function doorLeaves(
     });
 }
 
+/**
+ * The leaves of an open outer door in the way of the sun, on its way to a point of the opening: a leaf that swings out
+ * stands before the opening, one that is ajar covers part of it. (A leaf inside the room is a wall of sunOnWalls.)
+ */
+export function leavesShade(leaves: readonly SunWall[], toSun: V3): (p: V3) => boolean {
+    return p =>
+        leaves.some(({ a, b, height }) => {
+            const ex = b[0] - a[0];
+            const ez = b[1] - a[1];
+            const d = toSun[0] * ez - toSun[2] * ex;
+            if (Math.abs(d) < EPS) {
+                return false;
+            }
+            const ox = a[0] - p[0];
+            const oz = a[1] - p[2];
+            const t = (ox * ez - oz * ex) / d;
+            const s = (ox * toSun[2] - oz * toSun[0]) / d;
+            return t > 0 && s >= 0 && s <= 1 && p[1] + toSun[1] * t < height;
+        });
+}
+
 /** The rooms behind the doors of the lit rooms (`lit`: indices of `rooms`), without the lit ones. */
 export function roomsBeyond(
     rooms: readonly (readonly Vec2[])[],

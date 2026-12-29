@@ -7816,7 +7816,7 @@ function sunOnWallsMore(name: string, code: string): string {
     }
     if (name === 'viewer/viewer3d.ts') {
         code = `import { houseShade as fp3dHouseShade, paneLight as fp3dPaneLight, roofShade as fp3dRoofShade, withinOutline as fp3dWithinOutline } from "${root}/frontend/vendor-ext/sun-shade.ts";\nimport { roundedOutline as fp3dPortOutline } from "${root}/frontend/vendor-ext/porthole.ts";\nimport type { Shade as Fp3dShade } from "${root}/frontend/vendor-ext/sun-hours.ts";\n${code}`;
-        code = `import { doorLeaves as fp3dDoorLeaves, roomsBeyond as fp3dRoomsBeyond, sunOnWalls as fp3dSunOnWalls, type SunPane as Fp3dSunPane, type SunWall as Fp3dSunWall } from "${file}";\n${code}`;
+        code = `import { doorLeaves as fp3dDoorLeaves, leavesShade as fp3dLeavesShade, roomsBeyond as fp3dRoomsBeyond, sunOnWalls as fp3dSunOnWalls, type SunPane as Fp3dSunPane, type SunWall as Fp3dSunWall } from "${file}";\n${code}`;
         for (const [before, after, label] of [
             [
                 '  patchGlow: MeshBasicMaterial;\n',
@@ -7891,8 +7891,8 @@ function sunOnWallsMore(name: string, code: string): string {
                     '  }',
                     '',
                     '  /** Leaves of the doors where they are drawn (openings.ts); one of glass and a passage let the light through. */',
-                    '  private fp3dLeaves(fv: FloorView): Fp3dSunWall[] {',
-                    '    return fv.geo.openings.flatMap((info) => {',
+                    '  private fp3dLeaves(fv: FloorView, only?: OpeningInfo): Fp3dSunWall[] {',
+                    '    return (only ? [only] : fv.geo.openings).flatMap((info) => {',
                     '      const o = info.opening;',
                     '      if (o.type !== "door") return [];',
                     '      const style = openingStyle(o, info.exterior);',
@@ -7928,12 +7928,12 @@ function sunOnWallsMore(name: string, code: string): string {
             ],
             [
                 '        if (info.opening.type !== "window" || !info.exterior || !(info.width > 0.05)) continue;\n        const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];\n        const facing = out[0] * toSun[0] + out[1] * toSun[1];\n        if (facing < 0.05) continue;\n        const st = fv.openings.get(info.opening.id);\n',
-                '        // the sun also shines through the fixed glass beside a front door and, with the finer sunlight, through a door of glass\n        const fp3dFine = this.fp3dSunFine();\n        const fp3dStyle = openingStyle(info.opening, info.exterior);\n        const fp3dSide = info.opening.type === "door" ? sidelightLayout(info.width, fp3dStyle, info.hingeAtStart, info.opening) : null;\n        const fp3dGlassDoor = fp3dFine && info.opening.type === "door" && (fp3dStyle === "glass" || fp3dStyle === "sliding");\n        // a front door with glass: the panel in the upper part of each leaf (openings.ts)\n        const fp3dPanel: [number, number][] | null = fp3dFine && info.opening.type === "door" && fp3dStyle === "front_glass" && info.width > 0.6 ? (info.opening.leaves === 2 ? [[0.14, info.width / 2 - 0.12], [info.width / 2 + 0.12, info.width - 0.14]] : [[0.14, info.width - 0.14]]) : null;\n        if ((info.opening.type !== "window" && !fp3dSide && !fp3dGlassDoor && !fp3dPanel) || !info.exterior || !(info.width > 0.05)) continue;\n        const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];\n        const facing = out[0] * toSun[0] + out[1] * toSun[1];\n        if (facing < 0.05) continue;\n        const st = fv.openings.get(info.opening.id);\n',
+                '        // the sun also shines through the fixed glass beside a front door and, with the finer sunlight, through a door of glass and an open one. A passage is a hole in the wall: it lets the sun in like a window\n        const fp3dFine = this.fp3dSunFine();\n        const fp3dStyle = openingStyle(info.opening, info.exterior);\n        const fp3dPassage = info.opening.type === "door" && fp3dStyle === "passage";\n        const fp3dDoorState = fv.openings.get(info.opening.id);\n        const fp3dAjar = Math.max(fp3dDoorState?.open ?? 0, info.opening.leaves === 2 ? (fp3dDoorState?.open2 ?? 0) : 0);\n        // an outer door that stands open: all of the opening but for what its leaves cover\n        const fp3dOpenDoor = fp3dFine && info.exterior && info.opening.type === "door" && !fp3dPassage && fp3dStyle !== "glass" && fp3dStyle !== "sliding" && fp3dAjar > 0.05;\n        const fp3dSide = info.opening.type === "door" && !fp3dOpenDoor ? sidelightLayout(info.width, fp3dStyle, info.hingeAtStart, info.opening) : null;\n        const fp3dGlassDoor = fp3dFine && info.opening.type === "door" && (fp3dStyle === "glass" || fp3dStyle === "sliding");\n        // a front door with glass: the panel in the upper part of each leaf (openings.ts)\n        const fp3dPanel: [number, number][] | null = fp3dFine && !fp3dOpenDoor && info.opening.type === "door" && fp3dStyle === "front_glass" && info.width > 0.6 ? (info.opening.leaves === 2 ? [[0.14, info.width / 2 - 0.12], [info.width / 2 + 0.12, info.width - 0.14]] : [[0.14, info.width - 0.14]]) : null;\n        if ((info.opening.type !== "window" && !fp3dSide && !fp3dGlassDoor && !fp3dPanel && !fp3dPassage && !fp3dOpenDoor) || !info.exterior || !(info.width > 0.05)) continue;\n        const out: [number, number] = [-info.toRoom[0], -info.toRoom[1]];\n        const facing = out[0] * toSun[0] + out[1] * toSun[1];\n        if (facing < 0.05) continue;\n        const st = fv.openings.get(info.opening.id);\n',
                 'sidelights',
             ],
             [
                 '          this.buildGlow(fv);\n          this.buildSun(fv);\n        }\n      }\n    }\n    return moving;\n',
-                '          this.buildGlow(fv);\n          // the light on the walls is not computed in every frame of the way, but once where the opening stops\n          this.fp3dMoving = floorBusy;\n          this.buildSun(fv);\n          this.fp3dMoving = false;\n        }\n      }\n    }\n    return moving;\n',
+                '          this.buildGlow(fv);\n          // the light on the walls is not computed in every frame of the way, but once where the opening stops\n          this.fp3dMoving = floorBusy && [...fv.openings].some(([id, cur]) => {\n            // the last step ends a little before the target and no other follows: that is where it stops\n            const target = this.openingTargets.get(id) ?? CLOSED;\n            return (["open", "open2", "tilt", "tilt2", "cover", "slats"] as const).some((key) => Math.abs((target[key] ?? 0) - (cur[key] ?? 0)) >= 0.003);\n          });\n          this.buildSun(fv);\n          this.fp3dMoving = false;\n        }\n      }\n    }\n    return moving;\n',
                 'no walls while an opening moves',
             ],
             [
@@ -7979,13 +7979,17 @@ function sunOnWallsMore(name: string, code: string): string {
                     '          // a blind closes the window below the fixed glass under the roof',
                     '          const fp3dBlind = (y: number) => (fp3dTops && y > top + 1e-6 && y < info.top ? 0 : 1);',
                     '          const fp3dOut = (s: number, y: number): [number, number, number] => [info.start[0] + info.axis[0] * s - info.toRoom[0] * (info.faceOut + 0.03), y, info.start[1] + info.axis[1] * s - info.toRoom[1] * (info.faceOut + 0.03)];',
+                    '          // the leaves of an open door; on its way the light grows with the opening',
+                    '          const fp3dBehind = fp3dOpenDoor ? fp3dLeavesShade(this.fp3dLeaves(fv, info), [toSun[0] * Math.cos(el), Math.sin(el), toSun[1] * Math.cos(el)]) : null;',
+                    '          const fp3dWay = fp3dOpenDoor && this.fp3dMoving ? Math.min(1, fp3dAjar / SENSORLESS_OPEN) : 1;',
+                    '          const fp3dFree = (u: number, v: number) => (fp3dBehind?.(fp3dGlass(fp3dS0 + u * fp3dW, fp3dLow + v * (fp3dPaneTop - fp3dLow))) ? 0 : fp3dWay);',
                     '          panes.push({',
                     '            corners: [fp3dGlass(fp3dS0, fp3dLow), fp3dGlass(fp3dS1, fp3dLow), fp3dGlass(fp3dS1, fp3dPaneTop), fp3dGlass(fp3dS0, fp3dPaneTop)],',
                     '            outer: [fp3dOut(fp3dS0, fp3dLow), fp3dOut(fp3dS1, fp3dLow), fp3dOut(fp3dS1, fp3dPaneTop), fp3dOut(fp3dS0, fp3dPaneTop)],',
-                    '            fine: !!fp3dOutline,',
+                    '            fine: !!fp3dOutline || fp3dOpenDoor,',
                     '            rooms: lit,',
                     '            // through its outline only, not through the rectangle around it',
-                    '            color: (u, v) => near.clone().lerp(far, v).multiplyScalar((fp3dOutline ? fp3dWithinOutline([fp3dS0 + u * fp3dW, sill + v * (fp3dPaneTop - sill)], fp3dOutline) * fp3dBlind(sill + v * (fp3dPaneTop - sill)) : sunEdge(u * fp3dW, fp3dW) * sunEdge(v * (fp3dPaneTop - fp3dLow), fp3dPaneTop - fp3dLow, Math.max(0.1, 0.3 * Math.tan(el))))).toArray() as [number, number, number],',
+                    '            color: (u, v) => near.clone().lerp(far, v).multiplyScalar(fp3dFree(u, v) * (fp3dOutline ? fp3dWithinOutline([fp3dS0 + u * fp3dW, sill + v * (fp3dPaneTop - sill)], fp3dOutline) * fp3dBlind(sill + v * (fp3dPaneTop - sill)) : sunEdge(u * fp3dW, fp3dW) * sunEdge(v * (fp3dPaneTop - fp3dLow), fp3dPaneTop - fp3dLow, Math.max(0.1, 0.3 * Math.tan(el))))).toArray() as [number, number, number],',
                     '          });',
                     '        }',
                     '        // the floor is laid with the walls below: cells along the walls, no steps at them',
@@ -8323,7 +8327,10 @@ function realLight(name: string, code: string): string {
                     '      const glassDoor = doorStyle === "glass" || doorStyle === "sliding";',
                     '      // a front door with glass: only the panel in the upper part of its leaf',
                     '      const panel = doorStyle === "front_glass" ? Math.max(0, (info.width - 0.28 * o.leaves) * (0.45 * (info.top - info.sill) - 0.18)) : 0;',
-                    '      if (!info.exterior || (o.type !== "window" && !glassDoor && !(panel > 0))) continue;',
+                    '      // a passage is open, another door as far as it stands open',
+                    '      const st = fv.openings.get(o.id);',
+                    '      const ajar = !doorStyle || glassDoor ? 0 : doorStyle === "passage" ? 1 : Math.min(1, Math.max(st?.open ?? 0, o.leaves === 2 ? (st?.open2 ?? 0) : 0));',
+                    '      if (!info.exterior || (o.type !== "window" && !glassDoor && !(panel > 0) && !(ajar > 0.05))) continue;',
                     '      const room = fv.floor.rooms.findIndex((r) => r.id === o.room_id);',
                     '      if (room < 0) continue;',
                     '      const cover = Math.min(1, Math.max(0, fv.openings.get(o.id)?.cover ?? 0));',
@@ -8333,7 +8340,7 @@ function realLight(name: string, code: string): string {
                     '        x: info.start[0] + info.axis[0] * s + info.toRoom[0] * f,',
                     '        z: info.start[1] + info.axis[1] * s + info.toRoom[1] * f,',
                     '        // the frame takes a fifth; a gable window is a triangle',
-                    '        area: (panel > 0 ? panel : info.width * Math.max(0, info.top - info.sill) * 0.8) * ((o as { style?: string | null }).style === "gable" ? 0.5 : 1) * (1 - 0.98 * cover),',
+                    '        area: (doorStyle && !glassDoor ? Math.max(panel, info.width * Math.max(0, info.top - info.sill) * ajar) : info.width * Math.max(0, info.top - info.sill) * 0.8) * ((o as { style?: string | null }).style === "gable" ? 0.5 : 1) * (1 - 0.98 * cover),',
                     '        zone: zoneOfRoom(room),',
                     '      });',
                     '    }',
