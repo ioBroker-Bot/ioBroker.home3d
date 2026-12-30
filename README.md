@@ -240,6 +240,10 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (bluefox) Robot vacuums: the position of a Dreame whose own map is aligned with the plan no longer disappears with its next cleaning. An alignment made before works again without doing it anew. A Dreame that cleans several floors is always shown in the plan it was aligned with.
+
 ### 0.32.0 (2026-12-29)
 
 - (bluefox) Time travel: robot vacuums are shown as they were. A robot whose own map is aligned with the plan (Dreame, Roborock) stood where it is now; its position comes from the history of `home3d.0.robots.…` if that is recorded, else it drives its lanes. A robot whose datapoint was found by its name is replayed too, and the state numbers of a Dreame or Roborock give the events "started" and "done" and the trail through the rooms.

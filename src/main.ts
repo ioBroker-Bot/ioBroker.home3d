@@ -218,7 +218,7 @@ class Home3d extends utils.Adapter {
             } catch (e) {
                 this.log.debug(`The map ${source} cannot be read: ${(e as Error).message}`);
             }
-            // aligned for one of its maps (floors): which one it is on now, unless its map says so itself
+            // aligned for one of its maps (floors): which one it is on now
             const indexId =
                 pos && pos.map === null && links.some(l => l.map.map !== null) ? mapIndexId(source, pos.kind) : null;
             if (pos && indexId) {

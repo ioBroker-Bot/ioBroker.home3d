@@ -62,7 +62,7 @@ export class RobotPositions {
         }
         const indexId = mapIndexId(source, grid.kind);
         if (!indexId) {
-            return { grid, map: grid.map ?? null };
+            return { grid, map: null };
         }
         const index = await this.io.conn.getState(indexId).catch(() => null);
         return { grid, map: mapIndexOf(grid.kind, index?.val) };

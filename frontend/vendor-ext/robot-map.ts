@@ -9,7 +9,7 @@ type Vec2 = [number, number];
 export interface RobotMap {
     /** The datapoint with the robot's map (Roborock: `roborock.0.Devices.<duid>.map.mapData`, Dreame: `dreame.0.<did>.map.mergedCloud`). */
     source: string;
-    /** Which of the robot's maps (floors) was aligned; null: whichever it shows. */
+    /** Which of the robot's maps (floors) was aligned; null: whichever it shows (always for a Dreame, see `DREAME_HEADER`). */
     map: number | null;
     /** Degrees the map is turned by in the plan. */
     rot: number;
@@ -41,8 +41,6 @@ export interface MapGrid {
     /** Where the robot is and which way it looks (degrees, 0 = the map's x axis, counter-clockwise with y up). */
     robot: { x: number; y: number; angle: number | null } | null;
     charger: Vec2 | null;
-    /** Which of its maps (floors) it is, when the map says so itself (Dreame); else the robot's state tells (`mapIndexId`). */
-    map?: number | null;
 }
 
 /** What the robot reports, in metres of its map; `map`: which of its maps it is on (null: unknown). */
@@ -114,10 +112,12 @@ function poseOf(kind: MapKind, v: unknown): { x: number; y: number; angle: numbe
 
 // ---- Dreame ----
 /**
- * Dreame's package, inflated: a header of 27 bytes (Int16, little endian: the map's ID; the robot's x, y and direction;
+ * Dreame's package, inflated: a header of 27 bytes (Int16, little endian: an ID; the robot's x, y and direction;
  * the charger's x, y and direction; the side of a cell, the raster's width and height, its origin x and y; millimetres
  * and degrees, y pointing up, 32767: unknown), then a byte per cell, row 0 at the lowest y (0 outside, 255 and 251 walls,
  * 252 unknown, any other floor or the ID of a room), then JSON with the rooms, furniture and the path.
+ * The ID is not the floor: it is another one with every cleaning, while the coordinates stay those of the robot's saved
+ * map. Nothing in the package says which saved map that is, so a Dreame's position counts on whichever map it is.
  */
 const DREAME_HEADER = 27;
 const UNKNOWN = 32767;
@@ -146,7 +146,6 @@ export function packedMap(value: unknown): Uint8Array | null {
 
 /** The header of an inflated Dreame package; null when it is too short to be one. */
 function dreameHeader(b: Uint8Array): {
-    map: number;
     robot: { x: number; y: number; angle: number | null } | null;
     charger: Vec2 | null;
     cell: number;
@@ -163,7 +162,6 @@ function dreameHeader(b: Uint8Array): {
     const known = (x: number, y: number): boolean => Math.abs(x) !== UNKNOWN && Math.abs(y) !== UNKNOWN;
     const angle = at(9);
     return {
-        map: at(0),
         robot: known(at(5), at(7))
             ? { x: at(5) / MM, y: at(7) / MM, angle: Math.abs(angle) === UNKNOWN ? null : angle }
             : null,
@@ -201,7 +199,7 @@ function readDreame(b: Uint8Array): MapGrid | null {
             ]);
         }
     }
-    return { kind: 'dreame', cell: h.cell, floor, walls, robot: h.robot, charger: h.charger, map: h.map };
+    return { kind: 'dreame', cell: h.cell, floor, walls, robot: h.robot, charger: h.charger };
 }
 
 /**
@@ -211,7 +209,7 @@ function readDreame(b: Uint8Array): MapGrid | null {
 export function mapPosition(value: unknown): MapPosition | null {
     if (value instanceof Uint8Array) {
         const h = dreameHeader(value);
-        return h?.robot ? { kind: 'dreame', ...h.robot, map: h.map } : null;
+        return h?.robot ? { kind: 'dreame', ...h.robot, map: null } : null;
     }
     const m = parse(value);
     const kind = m && kindOf(m);
@@ -222,7 +220,7 @@ export function mapPosition(value: unknown): MapPosition | null {
     return pose ? { kind, ...pose, map: null } : null;
 }
 
-/** The state that says which of its maps (floors) a robot is on now; null where its map says so itself (Dreame). */
+/** The state that says which of its maps (floors) a robot is on now; null where none is known (Dreame). */
 export function mapIndexId(source: string, kind: MapKind): string | null {
     if (kind === 'dreame') {
         return null;
@@ -318,11 +316,12 @@ export function readMapGrid(value: unknown): MapGrid | null {
     };
 }
 
+const DREAME_SOURCE = /^dreame\.\d+\.[^.]+\.map\.mergedCloud$/;
+
 /** Map sources whose format is known: Roborock's `map.mapData`, Dreame's `map.mergedCloud`. */
 export function isMapSource(id: unknown): id is string {
     return (
-        typeof id === 'string' &&
-        (/^roborock\.\d+\.Devices\.[^.]+\.map\.mapData$/.test(id) || /^dreame\.\d+\.[^.]+\.map\.mergedCloud$/.test(id))
+        typeof id === 'string' && (/^roborock\.\d+\.Devices\.[^.]+\.map\.mapData$/.test(id) || DREAME_SOURCE.test(id))
     );
 }
 
@@ -351,7 +350,8 @@ export function readRobotMap(v: unknown): RobotMap | null {
     }
     return {
         source: r.source,
-        map: isNumber(r.map) ? r.map : null,
+        // up to 0.32.0 a Dreame's alignment kept the ID of the cleaning it was made with
+        map: isNumber(r.map) && !DREAME_SOURCE.test(r.source) ? r.map : null,
         rot: r.rot!,
         scale: r.scale!,
         mirror: !!r.mirror,

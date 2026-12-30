@@ -384,10 +384,11 @@ test('Dreame: the map datapoint is known and found from any datapoint of the rob
     assert.equal(mapSourceOf('dreame.1.987.remote.start-sweep'), 'dreame.1.987.map.mergedCloud');
     assert.equal(mapSourceOf('dreame.0.info.connection'), null);
     assert.equal(mapIndexId(DREAME, 'dreame'), null);
-    assert.ok(readRobotMap({ source: DREAME, map: 3, rot: 0, scale: 1, mirror: true, dx: 0, dz: 0 }));
+    // the ID an alignment was saved with up to 0.32.0 was that of a cleaning, not of a floor
+    assert.equal(readRobotMap({ source: DREAME, map: 3, rot: 0, scale: 1, mirror: true, dx: 0, dz: 0 })?.map, null);
 });
 
-test('Dreame: the package is unpacked; position, direction and floor come from its header', () => {
+test('Dreame: the package is unpacked; position and direction come from its header', () => {
     // 4 × 3 cells of 5 cm: walls all round but for room 7 and plain floor; origin at -100 mm / 200 mm
     const value = dreameValue({
         map: 3,
@@ -401,11 +402,11 @@ test('Dreame: the package is unpacked; position, direction and floor come from i
     assert.equal(packedMap(JSON.stringify(V1)), null);
     assert.equal(packedMap('{"mapstr": []}'), null);
     assert.equal(packedMap(42), null);
-    assert.deepEqual(mapPosition(unpack(value)), { kind: 'dreame', x: -0.025, y: 0.275, angle: -90, map: 3 });
+    assert.deepEqual(mapPosition(unpack(value)), { kind: 'dreame', x: -0.025, y: 0.275, angle: -90, map: null });
     // a comma and more after the base64 (some models): cut off
     const wrapped = JSON.parse(value) as { mapstr: { map: string }[] };
     wrapped.mapstr[0].map += ',1,2';
-    assert.deepEqual(mapPosition(unpack(JSON.stringify(wrapped))), { kind: 'dreame', x: -0.025, y: 0.275, angle: -90, map: 3 });
+    assert.deepEqual(mapPosition(unpack(JSON.stringify(wrapped))), { kind: 'dreame', x: -0.025, y: 0.275, angle: -90, map: null });
     // without a fix: no position
     assert.equal(mapPosition(unpack(dreameValue({ width: 1, height: 1, origin: [0, 0], cells: [254] }))), null);
     assert.equal(mapPosition(new Uint8Array(10)), null);
@@ -413,7 +414,6 @@ test('Dreame: the package is unpacked; position, direction and floor come from i
     const g = readMapGrid(unpack(value))!;
     assert.equal(g.kind, 'dreame');
     assert.equal(g.cell, 0.05);
-    assert.equal(g.map, 3);
     // floor: 7 (a room), 254, 253; walls: 255 and 251; 0 and 252 are nothing
     assert.equal(g.floor.length, 3);
     assert.equal(g.walls.length, 7);
@@ -429,7 +429,7 @@ test('Dreame: the package is unpacked; position, direction and floor come from i
     assert.equal(readMapGrid(new Uint8Array(20)), null);
 });
 
-test('Dreame: the map is laid onto the rooms, and the position follows the floor it was aligned on', () => {
+test('Dreame: the map is laid onto the rooms, and the position is still shown after the next cleaning', () => {
     const rooms = [rect(0, 0, 5, 4), rect(5, 0, 8, 2.5), rect(0, 4, 3, 7)];
     // Dreame counts from near its charger, in Int16 millimetres
     const truth = { rot: 71, scale: 1, mirror: true, dx: 3, dz: -2 };
@@ -459,11 +459,12 @@ test('Dreame: the map is laid onto the rooms, and the position follows the floor
     const fit = autoAlign(grid, rooms, { mirror: true, scale: 1 }, { from: grid.charger!, to: dock })!;
     // the share covered depends on how the turned raster falls on the plan's: here about 0.76
     assert.ok(fit.score > 0.7, `covers ${fit.score}`);
-    const a: RobotMap = { source: DREAME, map: grid.map ?? null, ...fit.map };
+    // as saved up to 0.32.0, with the ID of the cleaning it was made with
+    const a = readRobotMap({ source: DREAME, map: 2, ...fit.map })!;
     const place = { reference: 'home3d.0/default/main', y: 0 };
     const v = planValue(mapPosition(unpack(value)), a, place)!;
     assert.ok(Math.hypot(v.x - dock[0], v.z - dock[1]) < 0.12, `robot at ${v.x}, ${v.z}`);
-    // on another floor it is not shown
-    const other = dreameValue({ map: 5, robot: [0, 0, 0], width: 1, height: 1, origin: [0, 0], cells: [254] });
-    assert.equal(planValue(mapPosition(unpack(other)), a, place), null);
+    // the next cleaning has another ID in the same coordinates
+    const next = dreameValue({ map: 3, robot: [cx, cy, 45], width: 1, height: 1, origin: [0, 0], cells: [254] });
+    assert.deepEqual(planValue(mapPosition(unpack(next)), a, place), v);
 });
