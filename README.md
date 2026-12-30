@@ -240,7 +240,7 @@ stops when the dialog closes. No camera server is installed by this feature.
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.32.1 (2026-12-30)
 
 - (bluefox) Robot vacuums: the position of a Dreame whose own map is aligned with the plan no longer disappears with its next cleaning. An alignment made before works again without doing it anew. A Dreame that cleans several floors is always shown in the plan it was aligned with.
 
@@ -273,16 +273,6 @@ stops when the dialog closes. No camera server is installed by this feature.
 - (ticaki) Sunlight through windows: the house itself shades them. Under the eaves, below a balcony or behind another part of the house a window gets less sun or none, and its patch in the room is cut where the shade lies on the glass. With "Sunlight on walls and doors too", not on the tablet level.
 - (ticaki) With the same switch the sun also shines through a door of glass in an outer wall, and a window that is no rectangle lets it in through its own shape: a gable window's triangle, glass up under the roof, a porthole.
 - (ticaki) New style "Homely real" (⚙ → 🎨): nothing is brightened. Every room is only as light as the sky outside, its windows, blinds, open doors and lamps make it: warm in the morning and evening, cold under clouds, dark at night but for the lamps. The style follows the sun by itself.
-
-### 0.28.0 (2026-12-27)
-
-- (bluefox) 3D view: the contact or tilt sensor of a window or door shows "open"/"closed" in a room's list also without a device class; a contact with the role `sensor.contact` showed "free" like a motion sensor (#22)
-- (ticaki) The soft shadow on the floor along the walls: a short piece of wall between a door and a corner no longer casts a dark bar into the room, and beside doors the shadow runs out softly. Corners at any other angle than a right one no longer show dark wedges.
-- (ticaki) New furniture "Frame for sockets and switches (55 mm)": one to four fields, horizontal or vertical, in the wall or surface-mounted. Each field is a Schuko socket, a switch, a double switch, a dimmer, a blind switch, a double network socket, an aerial socket, a blank cover, a cavity wall box flush with the wall (for a relay behind it, without a frame) or a device of Homematic IP (HmIP-BSL with its two lights, HmIP-WRC6, HmIP-WTH and HmIP-STHD with the values on their display, HmIP-STH), and is linked to its own device.
-- (ticaki) A light whose colour datapoint is a list of colour names (signal lamps of Homematic IP) shows the right colour; a colour picked freely becomes the nearest of them.
-- (ticaki) Sunlight through windows and roof windows also falls on walls and doors and through open doors into the next room, and through the sidelights of a front door; a low sun, whose light meets a wall before it reaches the floor, showed nothing before. "Sunlight on walls and doors too" in the settings switches it off; on the tablet level it stays off, and on a boat with a compass it is off until switched on there.
-- (ticaki) The patches of sunlight on the floor end in a straight line at the walls; before, their edges there were stepped.
-- (ticaki) Editor, ⚙ Settings → Weather & warnings: a light sensor outside (lx, lux or W/m²), e.g. of a weather station, says how strongly the sun shines through the windows. Without one the clouds of the weather entity decide, as before.
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

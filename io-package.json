@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "home3d",
-    "version": "0.32.0",
+    "version": "0.32.1",
     "titleLang": {
       "en": "3D Home",
       "de": "3D Home",
@@ -29,7 +29,7 @@
       "zh-cn": "3D 平面图编辑器和实时可视化，运行于 web 适配器中"
     },
     "news": {
-      "NEXT": {
+      "0.32.1": {
         "en": "- Robot vacuums: the position of a Dreame whose own map is aligned with the floor plan no longer disappears with its next cleaning. An alignment made before works again without doing it anew. A Dreame that cleans several floors is always shown in the plan it was aligned with.",
         "de": "- Saugroboter: Die Position eines Dreame, dessen eigene Karte am Grundriss ausgerichtet ist, verschwindet nicht mehr mit der nächsten Reinigung. Eine frühere Ausrichtung gilt wieder, ohne sie neu zu machen. Ein Dreame, der mehrere Etagen reinigt, wird immer in dem Grundriss gezeigt, an dem er ausgerichtet wurde.",
         "ru": "- Роботы-пылесосы: положение Dreame, чья собственная карта выровнена по плану, больше не пропадает при следующей уборке. Сделанное ранее выравнивание снова действует, повторять его не нужно. Dreame, который убирает несколько этажей, всегда показывается на том плане, по которому он выровнен.",
@@ -119,19 +119,6 @@
         "pl": "- Edytor: każde pole punktu danych szklanej karty i innych modułów ma przycisk „ioBroker …”, który wybiera punkt danych w przeglądarce obiektów i od razu go łączy.\n- Roboty sprzątające: Dreame sprząta jedno pomieszczenie ze swojej szklanej karty; pole wyboru pomieszczenia wybrane w „Posprzątaj pomieszczenie” staje się przyciskiem, który wybiera mapę, zaznacza tylko to pomieszczenie i uruchamia sprzątanie.",
         "uk": "- Редактор: кожне поле точки даних скляної картки та інших модулів має кнопку «ioBroker …», яка вибирає точку даних у браузері об'єктів і одразу її підключає.\n- Роботи-пилососи: Dreame прибирає окрему кімнату зі своєї скляної картки; прапорець кімнати, вибраний у «Прибрати кімнату», стає кнопкою, яка вибирає карту, позначає лише цю кімнату і запускає прибирання.",
         "zh-cn": "- 编辑器：玻璃卡片和其他模块的每个数据点字段都有按钮“ioBroker …”，可在对象浏览器中选择数据点并立即连接。\n- 扫地机器人：Dreame 可从其玻璃卡片清扫单个房间；在“清扫房间”中选择的房间复选框会变成一个按钮，它选择地图、只勾选该房间并开始清扫。"
-      },
-      "0.26.0": {
-        "en": "- Editor: Settings, Find lists all furniture and devices of every floor with their room; a click goes there, selects the piece and lets an orange ring blink around it.\n- Robot vacuums: the state of a Dreame is read by its own numbers; charging completed now counts as docked, washing, drying and emptying let the station light blink.",
-        "de": "- Editor: Einstellungen, Finden listet alle Möbel und Geräte aller Etagen mit ihrem Raum; ein Klick springt dorthin, wählt das Stück aus und lässt einen orangen Ring darum blinken.\n- Saugroboter: Der Status eines Dreame wird nach seinen eigenen Zahlen gelesen; Laden abgeschlossen gilt jetzt als im Dock, Waschen, Trocknen und Entleeren lassen das Licht der Station blinken.",
-        "ru": "- Редактор: Настройки, Найти показывает всю мебель и все устройства на всех этажах с их комнатой; щелчок переходит туда, выделяет предмет и мигает вокруг него оранжевым кольцом.\n- Роботы-пылесосы: состояние Dreame читается по его собственным кодам; завершённая зарядка теперь означает «на базе», мойка, сушка и опорожнение заставляют мигать свет станции.",
-        "pt": "- Editor: Definições, Procurar lista todos os móveis e dispositivos de todos os andares com a sua divisão; um clique vai até lá, seleciona a peça e faz piscar um anel laranja à sua volta.\n- Robôs aspiradores: o estado de um Dreame é lido pelos seus próprios códigos; carregamento concluído conta agora como na base, lavar, secar e esvaziar fazem piscar a luz da estação.",
-        "nl": "- Editor: Instellingen, Zoeken toont alle meubels en apparaten van alle verdiepingen met hun ruimte; een klik gaat erheen, selecteert het stuk en laat er een oranje ring omheen knipperen.\n- Robotstofzuigers: de status van een Dreame wordt volgens zijn eigen codes gelezen; opladen voltooid telt nu als in het dock, wassen, drogen en legen laten het licht van het station knipperen.",
-        "fr": "- Éditeur : Paramètres, Rechercher liste tous les meubles et appareils de tous les étages avec leur pièce ; un clic y mène, sélectionne l’élément et fait clignoter un anneau orange autour.\n- Robots aspirateurs : l’état d’un Dreame est lu selon ses propres codes ; charge terminée compte désormais comme à la station, le lavage, le séchage et la vidange font clignoter la lumière de la station.",
-        "it": "- Editor: Impostazioni, Trova elenca tutti i mobili e i dispositivi di tutti i piani con la loro stanza; un clic porta lì, seleziona il pezzo e fa lampeggiare un anello arancione intorno.\n- Robot aspirapolvere: lo stato di un Dreame viene letto secondo i suoi codici; ricarica completata ora conta come alla base, lavaggio, asciugatura e svuotamento fanno lampeggiare la luce della stazione.",
-        "es": "- Editor: Ajustes, Buscar muestra todos los muebles y dispositivos de todas las plantas con su habitación; un clic lleva allí, selecciona la pieza y hace parpadear un anillo naranja a su alrededor.\n- Robots aspiradores: el estado de un Dreame se lee según sus propios códigos; carga completada ahora cuenta como en la base, lavar, secar y vaciar hacen parpadear la luz de la estación.",
-        "pl": "- Edytor: Ustawienia, Znajdź pokazuje wszystkie meble i urządzenia ze wszystkich pięter z ich pomieszczeniem; kliknięcie przenosi tam, zaznacza element i miga wokół niego pomarańczowym pierścieniem.\n- Roboty odkurzające: stan Dreame jest odczytywany według jego własnych kodów; zakończone ładowanie oznacza teraz robota w stacji, mycie, suszenie i opróżnianie powodują miganie światła stacji.",
-        "uk": "- Редактор: Налаштування, Знайти показує всі меблі та пристрої на всіх поверхах з їхньою кімнатою; клацання переходить туди, виділяє предмет і блимає навколо нього помаранчевим кільцем.\n- Роботи-пилососи: стан Dreame читається за його власними кодами; завершене заряджання тепер означає «на базі», миття, сушіння та спорожнення змушують блимати світло станції.",
-        "zh-cn": "- 编辑器：设置中的“查找”列出所有楼层的全部家具和设备及其所在房间；点击即可跳转，选中该物品并在其周围闪烁橙色圆环。\n- 扫地机器人：Dreame 的状态按其自身的代码读取；充电完成现在视为在底座，清洗、烘干和集尘会让基站灯闪烁。"
       }
     },
     "authors": [
